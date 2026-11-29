@@ -74,30 +74,40 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/prodenv"
 
-      - name: Update ECS Express service
+      - name: Update ECS service
         env:
           IMAGE: ${{ steps.image.outputs.image }}
         run: |
           SERVICE_ARN=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" \
             --query 'services[0].serviceArn' --output text)
+          TASK_DEFINITION=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" \
+            --query 'services[0].taskDefinition' --output text)
           SECRET_ARN=$(aws secretsmanager describe-secret --secret-id "$SECRET_ID" --query ARN --output text)
 
-          aws ecs describe-express-gateway-service --service-arn "$SERVICE_ARN" \
-            --query 'service.activeConfigurations[0].primaryContainer' --output json > "$RUNNER_TEMP/current.json"
+          aws ecs describe-task-definition --task-definition "$TASK_DEFINITION" \
+            --query 'taskDefinition' > "$RUNNER_TEMP/taskdef.json"
 
           KEYS=$(aws secretsmanager get-secret-value --secret-id "$SECRET_ID" --query SecretString --output text \
             | jq -c 'keys')
 
           jq --arg image "$IMAGE" --arg arn "$SECRET_ARN" --argjson keys "$KEYS" '
-            .image = $image
-            | .secrets = [ $keys[]
+            .containerDefinitions = ([
+              .containerDefinitions[] |
+              .image = $image |
+              .secrets = ([ $keys[]
                 | select(IN("NODE_ENV","PORT","HOSTNAME","AWS_USE_TASK_ROLE") | not)
-                | {name: ., valueFrom: "\($arn):\(.)::"} ]
-          ' "$RUNNER_TEMP/current.json" > "$RUNNER_TEMP/container.json"
+                | {name: ., valueFrom: "\($arn):\(.)::"} ])
+            ]) |
+            del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)
+          ' "$RUNNER_TEMP/taskdef.json" > "$RUNNER_TEMP/new-taskdef.json"
 
-          aws ecs update-express-gateway-service --service-arn "$SERVICE_ARN" \
-            --primary-container "file://$RUNNER_TEMP/container.json" > /dev/null
-          rm -f "$RUNNER_TEMP/current.json" "$RUNNER_TEMP/container.json"
+          NEW_TASK_DEF=$(aws ecs register-task-definition --cli-input-json "file://$RUNNER_TEMP/new-taskdef.json" \
+            --query 'taskDefinition.taskDefinitionArn' --output text)
+
+          aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" \
+            --task-definition "$NEW_TASK_DEF" > /dev/null
+
+          rm -f "$RUNNER_TEMP/taskdef.json" "$RUNNER_TEMP/new-taskdef.json"
           echo "SERVICE_ARN=$SERVICE_ARN" >> "$GITHUB_ENV"
 
       - name: Wait for healthy rollout
