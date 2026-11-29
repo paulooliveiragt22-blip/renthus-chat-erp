@@ -9,6 +9,7 @@ import { createServiceDataPort } from "@/src/service/adapters/supabase/serviceRp
 import { createServiceTrace } from "@/src/service/adapters/trace/serviceTrace";
 import { createServiceWallet } from "@/src/service/adapters/wallet/serviceWallet";
 import { executeServiceTurn } from "@/src/service/application/executeServiceTurn";
+import { offersTrialLeads } from "@/src/service/application/siteChatCompany";
 import { SITE_CHAT_SESSION_CAP_TEXT } from "@/src/service/domain/siteChat";
 import type { SiteChatLink } from "@/src/service/domain/siteChat";
 import type { SitePlanCard } from "@/src/service/domain/offeringSpeech";
@@ -56,6 +57,7 @@ export async function runSiteChatTurn(
                 humanHref: SITE_CHAT_WHATSAPP_HREF,
                 priorTurns: begun.history,
                 offeringId: input.offeringId,
+                trialLeads: offersTrialLeads(input.companyId),
             },
             {
                 data: createServiceDataPort(admin),

@@ -92,6 +92,11 @@ if (isProd) {
 }
 
 const nextConfig = {
+  output: "standalone",
+  typescript: {
+    ignoreBuildErrors: process.env.DOCKER_BUILD === "1",
+  },
+  ...(process.env.DOCKER_BUILD === "1" ? { experimental: { cpus: 1 } } : {}),
   serverExternalPackages: [
     "ai",
     "@ai-sdk/anthropic",

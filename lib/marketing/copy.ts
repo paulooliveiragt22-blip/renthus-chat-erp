@@ -46,9 +46,16 @@ export const HERO = {
         "Pra hamburgueria, pizzaria e delivery. Agente no WhatsApp da loja, cardápio no navegador e PDV no balcão — sem app e sem comissão por pedido.",
 } as const;
 
-export const AGENT_DEMO_WHATSAPP_HREF = `https://wa.me/556692071285?text=${encodeURIComponent("manda pra mim dois hamburguer rosseiro")}`;
-
 export const SITE_CHAT_WHATSAPP_HREF = "https://wa.me/556692071285";
+
+export const TRIAL_CARD = {
+    title: "Quer testar por 7 dias grátis?",
+    body: "Chame nossa equipe agora mesmo.",
+    cta: "Chamar no WhatsApp",
+    prefill: "Quero testar a Zampell por 7 dias grátis.",
+} as const;
+
+export const TRIAL_WHATSAPP_HREF = `${SITE_CHAT_WHATSAPP_HREF}?text=${encodeURIComponent(TRIAL_CARD.prefill)}`;
 
 export const FEATURE_CHAPTERS = [
     {
@@ -113,12 +120,6 @@ export const ANNUAL_LEAFLETS =
 /** @deprecated Use ANNUAL_LEAFLETS */
 export const PRO_ANNUAL_LEAFLETS = ANNUAL_LEAFLETS;
 
-export const PLAN_GUARANTEE =
-    "Garantia de 7 dias: testa na operação ou devolvemos 100%.";
-
-export const HERO_RISK =
-    "Sem fidelidade · Cancele em 1 clique · Setup em 15 min · Garantia de 7 dias";
-
 /** FAQ enxuto — página de vendas, não blog. */
 export const FAQ_ITEMS = [
     {
@@ -127,7 +128,7 @@ export const FAQ_ITEMS = [
     },
     {
         q: "Tem teste grátis?",
-        a: "O padrão é pagar e usar, com garantia incondicional de 7 dias. Se a conta tiver teste, os planos mostram na hora.",
+        a: "Tem. São 7 dias grátis no plano Pro. É só chamar nossa equipe no WhatsApp ou no chat do site e passar os dados do cadastro: nome da empresa, CNPJ, WhatsApp e e-mail. A equipe cria o teste e chama você.",
     },
     {
         q: "A IA cobra além da mensalidade?",

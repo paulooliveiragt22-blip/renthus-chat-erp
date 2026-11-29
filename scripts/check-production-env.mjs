@@ -67,12 +67,12 @@ if (process.env.SQS_DISPATCH_ENABLED?.trim() !== "1") {
     );
     process.exit(1);
 }
+const usesTaskRole = process.env.AWS_USE_TASK_ROLE?.trim() === "1";
 const sqsRequired = [
     "AWS_REGION",
-    "AWS_ACCESS_KEY_ID",
-    "AWS_SECRET_ACCESS_KEY",
     "SQS_INBOUND_QUEUE_URL",
     "SQS_OUTBOUND_QUEUE_URL",
+    ...(usesTaskRole ? [] : ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"]),
 ];
 const sqsMissing = sqsRequired.filter((k) => !process.env[k]?.trim());
 if (sqsMissing.length) {

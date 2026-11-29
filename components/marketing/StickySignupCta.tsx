@@ -1,6 +1,5 @@
 "use client";
 
-import { PLAN_GUARANTEE } from "@/lib/marketing/copy";
 import { accountHref } from "@/lib/marketing/hosts";
 
 type StickySignupCtaProps = {
@@ -14,7 +13,7 @@ export function StickySignupCta({
     linkToApp = false,
     href,
     label = "Começar no Pro anual",
-    note = PLAN_GUARANTEE,
+    note = null,
 }: StickySignupCtaProps) {
     const target = href ?? accountHref("/signup?plano=pro&periodo=year", linkToApp);
 

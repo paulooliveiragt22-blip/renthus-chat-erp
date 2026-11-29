@@ -8,9 +8,13 @@ const ALWAYS: readonly ServiceToolName[] = [
 
 const SITE: readonly ServiceToolName[] = [...ALWAYS, "save_visitor"];
 
-export function toolsForTurn(profile: ServiceProfileView, channel: string | undefined): ServiceToolName[] {
-    if (channel === "site") return [...SITE];
-    return toolsForProfile(profile);
+export function toolsForTurn(
+    profile: ServiceProfileView,
+    channel: string | undefined,
+    trialLeads = false
+): ServiceToolName[] {
+    const base = channel === "site" ? [...SITE] : toolsForProfile(profile);
+    return trialLeads ? [...base, "save_trial_lead"] : base;
 }
 
 export function toolsForProfile(profile: ServiceProfileView): ServiceToolName[] {

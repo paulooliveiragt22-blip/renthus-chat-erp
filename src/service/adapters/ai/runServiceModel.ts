@@ -13,6 +13,7 @@ import {
     proposeSlotInput,
     rescheduleInput,
     respondInput,
+    saveTrialLeadInput,
     saveVisitorInput,
     appointmentIdInput,
 } from "@/src/service/domain/toolInput";
@@ -106,6 +107,13 @@ function buildTools(input: ServiceModelRequest): Record<string, unknown> {
                     execute: async (raw) => run(name, raw),
                 });
                 break;
+            case "save_trial_lead":
+                tools[name] = tool({
+                    description: descriptionFor(name),
+                    inputSchema: saveTrialLeadInput,
+                    execute: async (raw) => run(name, raw),
+                });
+                break;
             case "respond_to_customer":
                 tools[name] = tool({
                     description: descriptionFor(name),
@@ -130,6 +138,8 @@ function descriptionFor(name: ServiceToolName): string {
             return "Lista as ofertas ativas. Copie speak com as quebras de linha. Não recalcule. price_label e benefits já estão prontos. has_link verdadeiro significa que o botão sai depois; não copie URL.";
         case "save_visitor":
             return "Grava nome, WhatsApp e plano de quem pediu no chat do site. O botão do WhatsApp sai depois. Não chame sem os dois dados.";
+        case "save_trial_lead":
+            return "Grava o pedido de teste de 7 dias: nome da empresa, CNPJ, WhatsApp da loja e e-mail. Só chame com os quatro dados dados pela pessoa. Nunca senha.";
         case "list_free_slots":
             return "Lista inícios livres de uma oferta num dia YYYY-MM-DD.";
         case "propose_slot":

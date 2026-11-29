@@ -127,6 +127,7 @@ describe("contato do chat do site", () => {
                         saved = `${name} ${phone}`;
                         return { ok: true, code: "ok" };
                     },
+                    saveTrialLead: async () => ({ ok: false, code: "flag_off" }),
                 },
                 wallet: {
                     begin: async () => ({ allowed: true }),
@@ -457,6 +458,7 @@ function salesPorts(
                 onSave?.(name, phone);
                 return { ok: true as const, code: "ok" as const };
             },
+            saveTrialLead: async () => ({ ok: false as const, code: "flag_off" as const }),
         },
         wallet: {
             begin: async () => ({ allowed: true }),

@@ -201,6 +201,19 @@ export function createServiceDataPort(admin: SupabaseClient): ServiceDataPort {
                 })
             );
         },
+        async saveTrialLead(companyId, channel, threadId, lead) {
+            return mapCommand(
+                await callRpc(admin, "rpc_service_save_trial_lead", {
+                    p_company_id: companyId,
+                    p_channel: channel,
+                    p_thread_id: threadId,
+                    p_company_name: lead.companyName,
+                    p_cnpj: lead.cnpj,
+                    p_whatsapp: lead.whatsapp,
+                    p_email: lead.email,
+                })
+            );
+        },
     };
 }
 

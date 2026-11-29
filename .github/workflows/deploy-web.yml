@@ -1,0 +1,122 @@
+name: Deploy web (ECS Express)
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "tests/**"
+      - "supabase/**"
+      - "**/*.md"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: sa-east-1
+  ECR_REPOSITORY: renthus-web
+  ECS_CLUSTER: default
+  ECS_SERVICE: renthus-web
+  SECRET_ID: renthus-web/production
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::696457893414:role/renthus-github-deploy-web
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: ECR login
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build env from Secrets Manager
+        run: |
+          umask 077
+          aws secretsmanager get-secret-value --secret-id "$SECRET_ID" --query SecretString --output text \
+            | jq -r 'to_entries[] | select(.value|type=="string") | "\(.key)=\(.value|tojson)"' \
+            > "$RUNNER_TEMP/prodenv"
+          test -s "$RUNNER_TEMP/prodenv"
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push image
+        id: image
+        env:
+          TAG: ${{ github.sha }}
+        run: |
+          SHORT="${TAG::8}"
+          IMAGE="${{ steps.ecr.outputs.registry }}/${ECR_REPOSITORY}:${SHORT}"
+          docker buildx build \
+            --secret "id=prodenv,src=$RUNNER_TEMP/prodenv" \
+            --build-arg NODE_HEAP_MB=6144 \
+            --cache-from "type=gha,scope=renthus-web" \
+            --cache-to "type=gha,scope=renthus-web,mode=max" \
+            --tag "$IMAGE" \
+            --push .
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+      - name: Remove build env
+        if: always()
+        run: rm -f "$RUNNER_TEMP/prodenv"
+
+      - name: Update ECS Express service
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          SERVICE_ARN=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" \
+            --query 'services[0].serviceArn' --output text)
+          SECRET_ARN=$(aws secretsmanager describe-secret --secret-id "$SECRET_ID" --query ARN --output text)
+
+          aws ecs describe-express-gateway-service --service-arn "$SERVICE_ARN" \
+            --query 'service.activeConfigurations[0].primaryContainer' --output json > "$RUNNER_TEMP/current.json"
+
+          KEYS=$(aws secretsmanager get-secret-value --secret-id "$SECRET_ID" --query SecretString --output text \
+            | jq -c 'keys')
+
+          jq --arg image "$IMAGE" --arg arn "$SECRET_ARN" --argjson keys "$KEYS" '
+            .image = $image
+            | .secrets = [ $keys[]
+                | select(IN("NODE_ENV","PORT","HOSTNAME","AWS_USE_TASK_ROLE") | not)
+                | {name: ., valueFrom: "\($arn):\(.)::"} ]
+          ' "$RUNNER_TEMP/current.json" > "$RUNNER_TEMP/container.json"
+
+          aws ecs update-express-gateway-service --service-arn "$SERVICE_ARN" \
+            --primary-container "file://$RUNNER_TEMP/container.json" > /dev/null
+          rm -f "$RUNNER_TEMP/current.json" "$RUNNER_TEMP/container.json"
+          echo "SERVICE_ARN=$SERVICE_ARN" >> "$GITHUB_ENV"
+
+      - name: Wait for healthy rollout
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          sleep 45
+          for i in $(seq 1 60); do
+            STATE=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" \
+              --query 'services[0].deployments[?status==`PRIMARY`]|[0].rolloutState' --output text)
+            echo "rolloutState=$STATE"
+            if [ "$STATE" = "COMPLETED" ]; then exit 0; fi
+            if [ "$STATE" = "FAILED" ]; then echo "Rollout falhou para $IMAGE"; exit 1; fi
+            sleep 20
+          done
+          echo "Timeout aguardando o rollout"
+          exit 1
+
+      - name: Smoke test
+        run: |
+          curl --fail --silent --show-error --max-time 20 --retry 5 --retry-delay 10 --retry-all-errors \
+            https://app.zampell.com.br/api/health

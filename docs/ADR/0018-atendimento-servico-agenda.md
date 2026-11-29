@@ -320,6 +320,12 @@ O cliente OAuth é um aplicativo da Web, sem a marca de agente de IA. O retorno 
 
 Enquanto o app do Google estiver em teste, só os Gmail listados em Público-alvo autorizam. Cliente de fora dessa lista exige a verificação do Google. Gmail, Meet, login do painel com Google, contatos e Drive ficam de fora. Vários profissionais continuam fora de escopo: é uma conta por empresa.
 
+### D12 — Teste de 7 dias grátis pelo agente da Zampell
+
+Decisão do dono em 2026-11-29. A vitrine do Delivery troca os botões do topo por um card horizontal inteiro clicável: “Quer testar por 7 dias grátis? Chame nossa equipe agora mesmo.” O card abre `https://wa.me/556692071285` com o texto “Quero testar a Zampell por 7 dias grátis.”. A garantia de 7 dias sai da vitrine, do FAQ da página e do FAQ do agente. O teste grátis vale para o plano Pro.
+
+O agente da empresa Zampell (WhatsApp e chat do site) pede os dados do cadastro, sem senha: nome da empresa, CNPJ, WhatsApp da loja e e-mail. A ferramenta `save_trial_lead` só existe para a Zampell (`offersTrialLeads`). Ela grava em `zampell_trial_leads` pela RPC `rpc_service_save_trial_lead`: só `service_role`, uma linha por empresa, canal e conversa, CNPJ e telefone validados no banco. No WhatsApp o agente chama a equipe (handover). No site o agente mostra o botão “Chamar no WhatsApp”. A equipe cria a conta de teste a partir da linha; o agente não cria conta nem define senha.
+
 ## Futuro
 
 - Gmail, Google Meet, login do painel com Google e mais de uma agenda por empresa. A marcação continua no Postgres.

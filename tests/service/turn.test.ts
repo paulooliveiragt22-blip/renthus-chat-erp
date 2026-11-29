@@ -47,6 +47,7 @@ function ports(opts: {
     buttons: string[];
     order: string[];
     traces: ServiceTraceEvent[];
+    leads: { channel: string; thread: string; companyName: string; cnpj: string; whatsapp: string; email: string }[];
     handoffs: number;
     confirms: number;
 } {
@@ -56,6 +57,7 @@ function ports(opts: {
     const traces: ServiceTraceEvent[] = [];
     let handoffs = 0;
     let confirms = 0;
+    const leads: { channel: string; thread: string; companyName: string; cnpj: string; whatsapp: string; email: string }[] = [];
     const bundle: ServiceTurnPorts = {
         data: {
             loadProfile: async () => opts.profile === undefined ? profile() : opts.profile,
@@ -83,6 +85,10 @@ function ports(opts: {
                 return { ok: true, code: "ok", title: "Portão" };
             },
             saveSiteContact: async () => ({ ok: true, code: "ok" }),
+            saveTrialLead: async (_company, channel, thread, lead) => {
+                leads.push({ channel, thread, ...lead });
+                return { ok: true, code: "ok" };
+            },
         },
         wallet: {
             begin: async () => {
@@ -137,7 +143,7 @@ function ports(opts: {
             },
         },
     };
-    return { bundle, texts, buttons, order, traces, get handoffs() { return handoffs; }, get confirms() { return confirms; } };
+    return { bundle, texts, buttons, order, traces, leads, get handoffs() { return handoffs; }, get confirms() { return confirms; } };
 }
 
 const base = {
@@ -385,6 +391,119 @@ describe("turno de serviço", () => {
         assert.match(harness.texts.join("\n"), /Me passa seu nome e seu WhatsApp com DDD/u);
         assert.equal(harness.texts.join("\n").includes("wa.me"), false);
         assert.equal(harness.buttons.length, 0);
+    });
+
+    it("teste grátis: só a Zampell recebe a ferramenta e o prompt pede os dados do cadastro sem senha", async () => {
+        const off = ports({
+            onModel: async (request) => {
+                assert.equal(request.tools.includes("save_trial_lead"), false);
+                assert.doesNotMatch(request.system, /save_trial_lead/u);
+            },
+        });
+        await executeServiceTurn({ ...base, text: "quero testar" }, off.bundle);
+
+        const on = ports({
+            onModel: async (request) => {
+                assert.equal(request.tools.includes("save_trial_lead"), true);
+                assert.match(request.system, /7 dias grátis/u);
+                assert.match(request.system, /nome da empresa, CNPJ, WhatsApp da loja com DDD e e-mail/u);
+                assert.match(request.system, /Nunca peça senha/u);
+            },
+        });
+        await executeServiceTurn({ ...base, text: "quero testar", trialLeads: true }, on.bundle);
+    });
+
+    it("teste grátis no WhatsApp grava o pedido, normaliza os dados e chama a equipe", async () => {
+        const harness = ports({
+            replyText: "Anotei. A equipe cria o teste e chama você.",
+            onModel: async (request) => {
+                const result = await request.executeTool("save_trial_lead", {
+                    company_name: "Hamburgueria do Zé",
+                    cnpj: "11.222.333/0001-81",
+                    whatsapp: "(66) 99207-1285",
+                    email: "Ze@Loja.com.br",
+                });
+                assert.deepEqual(result, {
+                    ok: true,
+                    code: "ok",
+                    guidance: "Pedido gravado. Diga que a equipe vai criar o teste e chamar. Não peça mais dados.",
+                });
+            },
+        });
+        await executeServiceTurn({ ...base, text: "Hamburgueria do Zé, 11.222.333/0001-81", trialLeads: true }, harness.bundle);
+        assert.deepEqual(harness.leads, [
+            {
+                channel: "whatsapp",
+                thread: THREAD,
+                companyName: "Hamburgueria do Zé",
+                cnpj: "11222333000181",
+                whatsapp: "+5566992071285",
+                email: "ze@loja.com.br",
+            },
+        ]);
+        assert.equal(harness.handoffs, 1);
+    });
+
+    it("teste grátis recusa CNPJ inválido e ferramenta fora da Zampell", async () => {
+        const harness = ports({
+            onModel: async (request) => {
+                const invalid = await request.executeTool("save_trial_lead", {
+                    company_name: "Loja",
+                    cnpj: "11.111.111/1111-11",
+                    whatsapp: "66992071285",
+                    email: "a@b.com",
+                });
+                assert.equal((invalid as { ok: boolean }).ok, false);
+                assert.equal((invalid as { code: string }).code, "lead_invalid");
+            },
+        });
+        await executeServiceTurn({ ...base, text: "meu cnpj", trialLeads: true }, harness.bundle);
+        assert.equal(harness.leads.length, 0);
+        assert.equal(harness.handoffs, 0);
+
+        const other = ports({
+            onModel: async (request) => {
+                const blocked = await request.executeTool("save_trial_lead", {
+                    company_name: "Loja",
+                    cnpj: "11.222.333/0001-81",
+                    whatsapp: "66992071285",
+                    email: "a@b.com",
+                });
+                assert.deepEqual(blocked, { ok: false, code: "flag_off" });
+            },
+        });
+        await executeServiceTurn({ ...base, text: "quero testar" }, other.bundle);
+        assert.equal(other.leads.length, 0);
+    });
+
+    it("teste grátis no site grava, não abre o formulário de suporte e manda o botão do WhatsApp", async () => {
+        const harness = ports({
+            replyText: "Anotei.",
+            onModel: async (request) => {
+                await request.executeTool("save_trial_lead", {
+                    company_name: "Hamburgueria do Zé",
+                    cnpj: "11222333000181",
+                    whatsapp: "66992071285",
+                    email: "ze@loja.com.br",
+                });
+            },
+        });
+        await executeServiceTurn(
+            {
+                ...base,
+                messagingChannel: "site",
+                phoneE164: "",
+                text: "ze@loja.com.br",
+                humanHref: "https://wa.me/556692071285",
+                trialLeads: true,
+                priorTurns: [{ role: "user", text: "quero testar 7 dias grátis" }],
+            },
+            harness.bundle
+        );
+        assert.equal(harness.leads[0]?.channel, "site");
+        assert.equal(harness.handoffs, 0);
+        assert.equal(harness.buttons.includes("Chamar no WhatsApp"), true);
+        assert.doesNotMatch(harness.texts.join("\n"), /Me passa seu nome e seu WhatsApp/u);
     });
 
     it("chat do site ignora o botão de horário", async () => {

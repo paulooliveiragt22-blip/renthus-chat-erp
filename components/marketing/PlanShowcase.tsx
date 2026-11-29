@@ -9,7 +9,6 @@ import {
     ANNUAL_LEAFLETS,
     PLAN_CARD_PITCH,
     PLAN_FEATURE_BLURBS,
-    PLAN_GUARANTEE,
 } from "@/lib/marketing/copy";
 import { formatBrlFromCents } from "@/lib/marketing/marketplaceFees";
 import { accountHref } from "@/lib/marketing/hosts";
@@ -173,9 +172,6 @@ export function PlanShowcase({ linkToApp = false, beforeSavings, children }: Pla
                             </p>
                         </div>
                     </div>
-                    <p className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
-                        {PLAN_GUARANTEE}
-                    </p>
                     <div className="mt-6 grid gap-4 lg:grid-cols-3">
                         {plans.map((plan) => {
                             const showYear =
@@ -365,14 +361,6 @@ export function PlanShowcase({ linkToApp = false, beforeSavings, children }: Pla
                                     >
                                         Quero este plano
                                     </a>
-                                    <p
-                                        className={cn(
-                                            "relative mt-2 text-center text-[0.7rem] leading-snug",
-                                            plan.popular ? "text-slate-400" : "text-slate-500"
-                                        )}
-                                    >
-                                        {PLAN_GUARANTEE}
-                                    </p>
                                 </article>
                             );
                         })}

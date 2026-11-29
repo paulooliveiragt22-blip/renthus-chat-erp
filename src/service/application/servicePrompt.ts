@@ -1,10 +1,19 @@
 import { faqPromptBlock, type ServiceFaqView } from "@/src/service/domain/faq";
 import type { ServiceProfileView } from "@/src/service/domain/types";
 
+const TRIAL_LEAD_RULES = [
+    "Teste grátis: a Zampell oferece 7 dias grátis no plano Pro. Vale no chat do site e no WhatsApp.",
+    "Se a pessoa quiser testar, pedir o teste ou chamar a equipe para isso, peça os dados do cadastro: nome da empresa, CNPJ, WhatsApp da loja com DDD e e-mail. Pode pedir juntos ou um por vez.",
+    "Nunca peça senha nem dado de cartão. Não invente dado. Se a pessoa não souber o CNPJ, não grave.",
+    "Quando tiver os quatro dados, chame save_trial_lead uma vez. Se a ferramenta devolver erro, peça de novo só o dado que falhou.",
+    "Depois de gravar, diga que a equipe vai criar o teste e chamar. Não prometa prazo, plano diferente do Pro nem preço.",
+];
+
 export function buildServicePrompt(
     profile: ServiceProfileView,
     channel: "whatsapp" | "site" = "whatsapp",
-    faqs: readonly ServiceFaqView[] = []
+    faqs: readonly ServiceFaqView[] = [],
+    trialLeads = false
 ): string {
     const lines = [
         channel === "site"
@@ -39,6 +48,7 @@ export function buildServicePrompt(
         profile.contextText,
         "</company_context>",
     ];
+    if (trialLeads) lines.push(...TRIAL_LEAD_RULES);
     const faq = faqPromptBlock(faqs, channel);
     if (faq) lines.push(faq);
     return lines.join("\n");

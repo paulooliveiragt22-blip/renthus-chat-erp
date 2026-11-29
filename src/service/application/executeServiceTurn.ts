@@ -36,8 +36,10 @@ import {
     proposeCaseInput,
     proposeSlotInput,
     rescheduleInput,
+    saveTrialLeadInput,
     saveVisitorInput,
 } from "@/src/service/domain/toolInput";
+import { normalizeFiscalDocument } from "@/lib/billing/brazilianFiscalDocument";
 import {
     emptyTurnWrites,
     type ServiceCommandResult,
@@ -54,6 +56,8 @@ const EMPTY_WALLET =
     "Neste momento não consigo continuar a conversa por aqui. Se quiser falar com uma pessoa, peça um atendente.";
 
 const HANDOFF = "Vou chamar alguém da equipe.";
+
+const TRIAL_INTEREST = "Teste de 7 dias grátis";
 
 const SITE_HANDOFF = "Para falar com uma pessoa, chame no WhatsApp.";
 
@@ -199,11 +203,12 @@ export async function executeServiceTurn(
         return;
     }
 
-    const tools = toolsForTurn(profile, input.messagingChannel);
+    const trialLeads = input.trialLeads === true;
+    const tools = toolsForTurn(profile, input.messagingChannel, trialLeads);
     try {
         const faqs = await ports.data.listFaqs(input.companyId);
         const modelResult = await ports.model.run({
-            system: buildServicePrompt(profile, input.messagingChannel === "site" ? "site" : "whatsapp", faqs),
+            system: buildServicePrompt(profile, input.messagingChannel === "site" ? "site" : "whatsapp", faqs, trialLeads),
             messages: toServiceModelMessages(
                 input.priorTurns,
                 input.text,
@@ -334,6 +339,14 @@ async function record(
     }
 }
 
+const TRIAL_TALK_RE = /\b(teste|testar|7 dias|gr[aá]tis|gratuito)\b/iu;
+
+/** Enquanto a conversa é de teste grátis, a lista de planos não responde no lugar da coleta. */
+function inTrialTalk(input: ServiceTurnInput): boolean {
+    const turns = input.priorTurns ?? [];
+    return TRIAL_TALK_RE.test(input.text) || turns.some((turn) => turn.role === "user" && TRIAL_TALK_RE.test(turn.text));
+}
+
 async function salesReply(
     reply: string,
     input: ServiceTurnInput,
@@ -344,6 +357,7 @@ async function salesReply(
     planBubbles: WhatsappPlanBubble[]
 ): Promise<string> {
     if (writes.humanRequested) return reply;
+    if (input.trialLeads === true && !sales.saved && inTrialTalk(input)) return reply;
     const collect = input.messagingChannel === "site";
     if (!sales.saved && !sales.rows && !looksLikeSales(input.text)) return reply;
     const rows = sales.rows ?? (await ports.data.listOfferings(input.companyId));
@@ -534,6 +548,40 @@ async function executeTool(
             ok: saved.ok,
             code: saved.code,
             guidance: saved.ok ? "O botão do WhatsApp sai depois da frase." : "Não gravei o contato.",
+        };
+    }
+    if (name === "save_trial_lead") {
+        if (input.trialLeads !== true) return { ok: false, code: "flag_off" };
+        const parsed = saveTrialLeadInput.safeParse(raw);
+        if (!parsed.success) {
+            return { ok: false, code: "lead_invalid", guidance: "Algum dado está inválido. Peça de novo só o que falhou." };
+        }
+        const whatsapp = normalizeVisitorPhone(parsed.data.whatsapp);
+        if (!whatsapp) return { ok: false, code: "lead_invalid", guidance: "Peça um WhatsApp com DDD." };
+        const saved = await ports.data.saveTrialLead(companyId, channelOf(input), threadId, {
+            companyName: parsed.data.company_name,
+            cnpj: normalizeFiscalDocument(parsed.data.cnpj),
+            whatsapp,
+            email: parsed.data.email,
+        });
+        if (!saved.ok) return { ok: false, code: saved.code, guidance: "Não gravei o pedido. Peça os dados de novo." };
+        if (input.messagingChannel === "site") {
+            sales.saved = true;
+            if (input.humanHref) {
+                offerLinks.push({
+                    name: TRIAL_INTEREST,
+                    label: "Chamar no WhatsApp",
+                    url: storeWhatsappHref(input.humanHref, TRIAL_INTEREST, parsed.data.company_name),
+                });
+            }
+        } else {
+            writes.humanRequested = true;
+            await ports.handover.handoff(`Teste de 7 dias no Pro: dados coletados de ${parsed.data.company_name}`);
+        }
+        return {
+            ok: true,
+            code: "ok",
+            guidance: "Pedido gravado. Diga que a equipe vai criar o teste e chamar. Não peça mais dados.",
         };
     }
     if (name === "request_human") {

@@ -15,4 +15,6 @@ export type ServiceTurnInput = {
     humanHref?: string | null;
     priorTurns?: { role: "user" | "assistant"; text: string }[];
     offeringId?: string | null;
+    /** Só a empresa Zampell coleta pedido de teste grátis. */
+    trialLeads?: boolean;
 };

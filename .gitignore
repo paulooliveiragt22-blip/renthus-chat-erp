@@ -101,3 +101,8 @@ sonar-new-code-smells.csv
 sonar-new-code-bugs.json
 sonar-new-code-bugs.csv
 .env*.local
+
+# infra local de deploy web (nao versionar)
+.dockerignore
+scripts/deploy-web.ps1
+vercel.json

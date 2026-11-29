@@ -1,4 +1,3 @@
-import { PLAN_GUARANTEE } from "@/lib/marketing/copy";
 import { accountHref } from "@/lib/marketing/hosts";
 
 type ClosingBandProps = {
@@ -31,7 +30,6 @@ export function ClosingBand({ linkToApp = false }: ClosingBandProps) {
                         Comparar os planos
                     </a>
                 </div>
-                <p className="mt-4 text-sm text-slate-500">{PLAN_GUARANTEE}</p>
             </div>
         </section>
     );

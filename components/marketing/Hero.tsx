@@ -1,15 +1,13 @@
 import { ProductSwitch } from "@/components/marketing/ProductSwitch";
-import { AGENT_DEMO_WHATSAPP_HREF, HERO, HERO_RISK } from "@/lib/marketing/copy";
-import { accountHref } from "@/lib/marketing/hosts";
+import { HERO } from "@/lib/marketing/copy";
 import { ProductStage } from "@/components/marketing/ProductStage";
+import { TrialCard } from "@/components/marketing/TrialCard";
 
 type HeroProps = {
     linkToApp?: boolean;
 };
 
 export function Hero({ linkToApp = false }: HeroProps) {
-    const proSignupHref = accountHref("/signup?plano=pro&periodo=year", linkToApp);
-
     return (
         <section className="relative overflow-hidden bg-white pt-16 pb-0 sm:pt-24">
             <div className="mx-auto max-w-4xl px-4 text-center sm:px-6">
@@ -27,23 +25,7 @@ export function Hero({ linkToApp = false }: HeroProps) {
                 <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
                     {HERO.subtitle}
                 </p>
-                <div className="mt-8 flex w-full flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-                    <a
-                        href={proSignupHref}
-                        className="inline-flex w-full items-center justify-center rounded-full bg-emerald-600 px-5 py-3 text-base font-semibold text-white shadow-lg shadow-emerald-600/20 transition-all duration-200 hover:bg-emerald-500 sm:w-auto"
-                    >
-                        Começar no Pro anual
-                    </a>
-                    <a
-                        href={AGENT_DEMO_WHATSAPP_HREF}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex w-full items-center justify-center rounded-full bg-emerald-50 px-5 py-3 text-base font-semibold text-emerald-800 transition-all duration-200 hover:bg-emerald-100 sm:w-auto"
-                    >
-                        Ver o agente
-                    </a>
-                </div>
-                <p className="mt-4 text-sm text-slate-500">{HERO_RISK}</p>
+                <TrialCard />
             </div>
             <ProductStage />
         </section>

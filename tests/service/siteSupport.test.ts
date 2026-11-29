@@ -57,6 +57,7 @@ describe("suporte do chat do site", () => {
                     saved = `${name} ${phone} ${interest}`;
                     return { ok: true, code: "ok" };
                 },
+                saveTrialLead: async () => ({ ok: false, code: "flag_off" }),
             },
             wallet: { begin: async () => ({ allowed: true }), settle: async () => undefined, release: async () => undefined },
             model: { run: async () => { throw new Error("modelo não entra no meio do suporte"); } },

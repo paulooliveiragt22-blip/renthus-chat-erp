@@ -11,6 +11,13 @@ import type {
     TurnWrites,
 } from "@/src/service/domain/types";
 
+export type TrialLeadInput = {
+    companyName: string;
+    cnpj: string;
+    whatsapp: string;
+    email: string;
+};
+
 export type ServiceSlotList = ServiceCommandResult & { slots: string[]; durationMin?: number | null };
 
 export type GoogleGate = "off" | "free" | "busy" | "unavailable" | "missing";
@@ -93,6 +100,12 @@ export type ServiceDataPort = {
         name: string,
         phone: string,
         interest: string
+    ): Promise<ServiceCommandResult>;
+    saveTrialLead(
+        companyId: string,
+        channel: string,
+        threadId: string,
+        lead: TrialLeadInput
     ): Promise<ServiceCommandResult>;
 };
 

@@ -31,6 +31,7 @@
     "sonar:export-quality:new:csv": "node scripts/fetch-sonar-reliability.mjs --quality --new-code --csv",
     "build:workers": "node scripts/build-workers.mjs",
     "deploy:workers": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/deploy-workers.ps1",
+    "deploy:web": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/deploy-web.ps1",
     "smoke:sqs-workers": "node scripts/smoke-sqs-worker.mjs",
     "load-test:sqs-outbox": "node scripts/load-test-sqs-outbox.mjs --count=50 --p95-max-ms=30000",
     "validate:fase6": "node scripts/validate-fase6.mjs",

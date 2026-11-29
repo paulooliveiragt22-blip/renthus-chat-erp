@@ -33,6 +33,7 @@ export type ServiceResultCode =
     | "cap_reached"
     | "slot_taken"
     | "flag_off"
+    | "lead_invalid"
     | "calendar_unavailable";
 
 export type ServiceFlags = {
@@ -58,6 +59,7 @@ export const SERVICE_TOOL_NAMES = [
     "propose_case",
     "request_human",
     "save_visitor",
+    "save_trial_lead",
     "respond_to_customer",
 ] as const;
 
@@ -156,6 +158,7 @@ const RESULT_CODES: ReadonlySet<string> = new Set<ServiceResultCode>([
     "cap_reached",
     "slot_taken",
     "flag_off",
+    "lead_invalid",
     "calendar_unavailable",
 ]);
 
