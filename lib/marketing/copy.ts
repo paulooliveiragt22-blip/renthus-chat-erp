@@ -57,6 +57,8 @@ export const TRIAL_CARD = {
 
 export const TRIAL_WHATSAPP_HREF = `${SITE_CHAT_WHATSAPP_HREF}?text=${encodeURIComponent(TRIAL_CARD.prefill)}`;
 
+export const COMPANY_INFO = "Renthus Tecnologia da Informação Ltda. — CNPJ: 64.089.440/0001-40\nAv. Paulista, 1636, Conj. 4, 15º andar — Bela Vista - SP";
+
 export const FEATURE_CHAPTERS = [
     {
         id: "cardapio",
@@ -94,6 +96,14 @@ export const FOOTER_COLUMNS = [
             { label: "Hamburgueria", href: "#fluxo-agente" },
             { label: "Pizzaria", href: "#fluxo-agente" },
             { label: "Delivery", href: "#cardapio" },
+        ],
+    },
+    {
+        title: "Empresa ",
+        links: [
+            { label: "Renthus Tecnologia da Informação Ltda.", href: "#" },
+            { label: "CNPJ: 64.089.440/0001-40", href: "#" },
+            { label: "Av. Paulista, 1636, Conj. 4, 15º andar - Bela Vista - SP", href: "#" },
         ],
     },
 ] as const;
