@@ -87,19 +87,11 @@ jobs:
           aws ecs describe-task-definition --task-definition "$TASK_DEFINITION" \
             --query 'taskDefinition' > "$RUNNER_TEMP/taskdef.json"
 
-          KEYS=$(aws secretsmanager get-secret-value --secret-id "$SECRET_ID" --query SecretString --output text \
-            | jq -c 'keys')
-
-          jq --arg image "$IMAGE" --arg arn "$SECRET_ARN" --argjson keys "$KEYS" '
-            .containerDefinitions = ([
-              .containerDefinitions[] |
-              .image = $image |
-              .secrets = ([ $keys[]
-                | select(IN("NODE_ENV","PORT","HOSTNAME","AWS_USE_TASK_ROLE") | not)
-                | {name: ., valueFrom: "\($arn):\(.)::"} ])
-            ]) |
-            del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)
-          ' "$RUNNER_TEMP/taskdef.json" > "$RUNNER_TEMP/new-taskdef.json"
+          # Atualiza APENAS o campo image em cada container definition,
+          # sem remover ou alterar nenhum outro campo da task definition.
+          # Isso preserva todos os campos obrigatórios do ECS (family, taskRoleArn, etc.)
+          jq --arg newimage "$IMAGE" '.containerDefinitions[] |= (. + {image: $newimage})' \
+            "$RUNNER_TEMP/taskdef.json" > "$RUNNER_TEMP/new-taskdef.json"
 
           NEW_TASK_DEF=$(aws ecs register-task-definition --cli-input-json "file://$RUNNER_TEMP/new-taskdef.json" \
             --query 'taskDefinition.taskDefinitionArn' --output text)
