@@ -25,6 +25,10 @@ env:
   ECS_SERVICE: renthus-web
   SECRET_ID: renthus-web/production
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -39,14 +43,28 @@ jobs:
           role-to-assume: arn:aws:iam::696457893414:role/renthus-github-deploy-web
           aws-region: ${{ env.AWS_REGION }}
 
+      # Evita o 429 do ECR Public ao puxar a imagem base.
+      # continue-on-error: se a role nao tiver ecr-public:GetAuthorizationToken
+      # e sts:GetServiceBearerToken, o deploy segue (e pode tomar 429 de novo).
+      # Solucao definitiva: espelhar a base no ECR privado (pull-through cache).
+      - name: ECR Public login
+        continue-on-error: true
+        uses: aws-actions/amazon-ecr-login@v2
+        with:
+          registry-type: public
+        env:
+          AWS_REGION: us-east-1
+
       - name: ECR login
         id: ecr
         uses: aws-actions/amazon-ecr-login@v2
 
       - name: Build env from Secrets Manager
         run: |
+          set -euo pipefail
           umask 077
-          aws secretsmanager get-secret-value --secret-id "$SECRET_ID" --query SecretString --output text \
+          aws secretsmanager get-secret-value --secret-id "$SECRET_ID" \
+            --query SecretString --output text \
             | jq -r 'to_entries[] | select(.value|type=="string") | "\(.key)=\(.value|tojson)"' \
             > "$RUNNER_TEMP/prodenv"
           test -s "$RUNNER_TEMP/prodenv"
@@ -59,11 +77,12 @@ jobs:
         env:
           TAG: ${{ github.sha }}
         run: |
+          set -euo pipefail
           SHORT="${TAG::8}"
           IMAGE="${{ steps.ecr.outputs.registry }}/${ECR_REPOSITORY}:${SHORT}"
           docker buildx build \
             --secret "id=prodenv,src=$RUNNER_TEMP/prodenv" \
-            --build-arg NODE_HEAP_MB=6144 \
+            --build-arg NODE_HEAP_MB=4096 \
             --cache-from "type=gha,scope=renthus-web" \
             --cache-to "type=gha,scope=renthus-web,mode=max" \
             --tag "$IMAGE" \
@@ -74,51 +93,37 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/prodenv"
 
-      - name: Update ECS service
+      # Le a config atual do container, troca so a imagem e reenvia tudo.
+      # Nao depende de a API fazer merge de campos omitidos.
+      - name: Update ECS Express service
         env:
           IMAGE: ${{ steps.image.outputs.image }}
         run: |
+          set -euo pipefail
           SERVICE_ARN=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" \
             --query 'services[0].serviceArn' --output text)
-          TASK_DEFINITION=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" \
-            --query 'services[0].taskDefinition' --output text)
-          SECRET_ARN=$(aws secretsmanager describe-secret --secret-id "$SECRET_ID" --query ARN --output text)
-
-          aws ecs describe-task-definition --task-definition "$TASK_DEFINITION" \
-            --query 'taskDefinition' > "$RUNNER_TEMP/taskdef.json"
-
-          # Atualiza APENAS o campo image em cada container definition,
-          # sem remover ou alterar nenhum outro campo da task definition.
-          # Isso preserva todos os campos obrigatórios do ECS (family, taskRoleArn, etc.)
-          jq --arg newimage "$IMAGE" '.containerDefinitions[] |= (. + {image: $newimage})' \
-            "$RUNNER_TEMP/taskdef.json" > "$RUNNER_TEMP/new-taskdef.json"
-
-          NEW_TASK_DEF=$(aws ecs register-task-definition --cli-input-json "file://$RUNNER_TEMP/new-taskdef.json" \
-            --query 'taskDefinition.taskDefinitionArn' --output text)
-
-          aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" \
-            --task-definition "$NEW_TASK_DEF" > /dev/null
-
-          rm -f "$RUNNER_TEMP/taskdef.json" "$RUNNER_TEMP/new-taskdef.json"
-          echo "SERVICE_ARN=$SERVICE_ARN" >> "$GITHUB_ENV"
+          aws ecs describe-express-gateway-service --service-arn "$SERVICE_ARN" \
+            --query 'service.activeConfigurations[0].primaryContainer' --output json \
+            | jq --arg img "$IMAGE" '
+                {image, containerPort, awsLogsConfiguration, environment, secrets, command}
+                | with_entries(select(.value != null))
+                | .image = $img
+              ' > "$RUNNER_TEMP/pc.json"
+          test -s "$RUNNER_TEMP/pc.json"
+          jq -e '.image and .containerPort and .secrets' "$RUNNER_TEMP/pc.json" > /dev/null
+          aws ecs update-express-gateway-service \
+            --service-arn "$SERVICE_ARN" \
+            --primary-container "file://$RUNNER_TEMP/pc.json" > /dev/null
+          rm -f "$RUNNER_TEMP/pc.json"
 
       - name: Wait for healthy rollout
-        env:
-          IMAGE: ${{ steps.image.outputs.image }}
         run: |
-          sleep 45
-          for i in $(seq 1 60); do
-            STATE=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" \
-              --query 'services[0].deployments[?status==`PRIMARY`]|[0].rolloutState' --output text)
-            echo "rolloutState=$STATE"
-            if [ "$STATE" = "COMPLETED" ]; then exit 0; fi
-            if [ "$STATE" = "FAILED" ]; then echo "Rollout falhou para $IMAGE"; exit 1; fi
-            sleep 20
-          done
-          echo "Timeout aguardando o rollout"
-          exit 1
+          set -euo pipefail
+          sleep 30
+          aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE"
 
       - name: Smoke test
         run: |
-          curl --fail --silent --show-error --max-time 20 --retry 5 --retry-delay 10 --retry-all-errors \
+          curl --fail --silent --show-error --max-time 20 \
+            --retry 5 --retry-delay 10 --retry-all-errors \
             https://app.zampell.com.br/api/health
