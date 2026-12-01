@@ -155,6 +155,14 @@ Permanecem como estão:
 
 Quando o DNS apontar para o balanceador e a sonda nos cinco nomes passar, o projeto Vercel deixa de ser o host. Não se mantém os dois recebendo o mesmo domínio. A Vercel pode permanecer pausada até o fim do ciclo. Não se reativa o plano grátis como caminho paralelo.
 
+### D9 — Regra dos domínios próprios segue a regra do ECS (2026-12-01)
+
+O ECS Express faz deploy canário (5% por 3 min, depois 100% e mais 3 min antes de desligar a versão antiga). Quem troca o tráfego é a regra que o Express gerencia no listener 443 (prioridade 44990, host `*.ecs.sa-east-1.on.aws`), alternando o peso entre os dois target groups `ecs-gateway-tg-*`. A regra dos domínios próprios (prioridade 10: `zampell.com.br`, `www`, `app`, `platform`, `app.renthus.com.br`) foi criada à mão com target group fixo. Depois de cada deploy ela ficava no grupo antigo e o site respondia 503 até alguém trocar o encaminhamento.
+
+O ECS aceita uma regra de produção só por serviço. A correção é a Lambda `renthus-alb-rule-mirror` (`infra/renthus-alb-rule-mirror`, deploy por `scripts/deploy-alb-rule-mirror.ps1`), disparada pela regra EventBridge `renthus-alb-rule-mirror-1m`. A cada minuto ela copia os pesos da regra 44990 para a regra 10, e só chama `ModifyRule` quando há diferença. Um minuto cabe nos 3 minutos que o ECS mantém a versão antiga viva, então a troca não gera 503. A role `renthus-alb-rule-mirror-role` só pode ler regras e alterar a regra 10.
+
+Se o serviço Express for recriado, o ARN da regra 44990 muda e o script precisa ser rodado de novo com o ARN novo.
+
 ---
 
 ## Consequências
