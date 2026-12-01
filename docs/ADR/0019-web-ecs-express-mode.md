@@ -163,6 +163,16 @@ O ECS aceita uma regra de produção só por serviço. A correção é a Lambda 
 
 Se o serviço Express for recriado, o ARN da regra 44990 muda e o script precisa ser rodado de novo com o ARN novo.
 
+### D10 — Client admin do Supabase é único por processo (2026-12-01)
+
+Com o site num processo Node de vida longa, a memória da tarefa subia cerca de 1% de 2 GB por hora, sem relação com o tráfego, até o heap chegar a ~1 GB e o processo cair por falta de memória (2026-12-01 14:06, após ~36 h no ar). A sonda do balanceador chama `GET /api/health` a cada 30 s, e essa rota, como quase toda rota server-side, chamava `createAdminClient()`, que criava um client novo do supabase-js a cada chamada.
+
+Medição em Node puro (supabase-js 2.89, `fetch` simulado, 8 mil instâncias, após GC): o client com as opções padrão retém ~7,3 KB por instância descartada. Com `autoRefreshToken: false` cai para ~0,4 KB. O `createServerClient` do `@supabase/ssr` já fica em ~0,4 KB.
+
+Decisão: `createAdminClient()` devolve uma instância única por processo, criada com `persistSession: false`, `autoRefreshToken: false` e `detectSessionInUrl: false`. A service role não tem sessão. É proibido chamar `auth.signIn*`, `setSession` ou `exchangeCodeForSession` nesse client, porque o estado passaria a ser compartilhado entre requisições. Login continua nos clients de sessão (`lib/supabase/server.ts` e `client.ts`).
+
+A confirmação é a métrica `MemoryUtilization` do serviço `renthus-web` parar de subir em linha reta depois do deploy.
+
 ---
 
 ## Consequências
