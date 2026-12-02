@@ -37,6 +37,10 @@ describe("marketing host", () => {
             marketingHostAction("www.zampell.com.br", "/marketing/loops/cardapio.mp4", env).type,
             "next"
         );
+        assert.equal(marketingHostAction("www.zampell.com.br", "/robots.txt", env).type, "next");
+        assert.equal(marketingHostAction("www.zampell.com.br", "/sitemap.xml", env).type, "next");
+        assert.equal(marketingHostAction("www.zampell.com.br", "/llms.txt", env).type, "next");
+        assert.equal(marketingHostAction("www.zampell.com.br", "/llms-full.txt", env).type, "next");
         assert.equal(
             marketingHostAction("www.zampell.com.br", "/api/billing/public-plans", env).type,
             "next"

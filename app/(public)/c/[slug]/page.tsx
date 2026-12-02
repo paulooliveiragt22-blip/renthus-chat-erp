@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { JsonLd } from "@/components/geo/JsonLd";
+import { buildFoodEstablishmentJsonLd } from "@/lib/geo/buildJsonLd/foodEstablishment";
+import { buildPublicMenuAbsoluteUrl } from "@/lib/public-menu/appBaseUrl";
 import { loadPublicMenuBySlug } from "@/lib/public-menu/loadPublicMenu";
 import { parseMenuSlug } from "@/lib/public-menu/slug";
+import { createAdminClient } from "@/lib/supabase/admin";
 import MenuClient from "./MenuClient";
 
 export const runtime = "nodejs";
@@ -14,17 +17,38 @@ type PageProps = {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
     const { slug } = await params;
     const parsed = parseMenuSlug(slug);
-    if (!parsed.ok) return { title: "Cardápio" };
+    if (!parsed.ok) return { title: "Cardápio", robots: { index: false, follow: false } };
     try {
         const admin = createAdminClient();
         const result = await loadPublicMenuBySlug(admin, parsed.slug);
-        if (!result.ok) return { title: "Cardápio" };
+        if (!result.ok) {
+            return { title: "Cardápio", robots: { index: false, follow: false } };
+        }
+        const { store } = result.menu;
+        const title = `${store.displayName} · Cardápio`;
+        const description = store.tagline ?? `Cardápio de ${store.displayName}`;
+        const canonical = buildPublicMenuAbsoluteUrl(store.slug, {
+            customDomain: null,
+            customDomainVerified: false,
+            preferPath: true,
+        });
+        const image = store.coverUrl ?? store.logoUrl ?? undefined;
         return {
-            title: `${result.menu.store.displayName} · Cardápio`,
-            description: result.menu.store.tagline ?? `Cardápio de ${result.menu.store.displayName}`,
+            title,
+            description,
+            alternates: { canonical },
+            openGraph: {
+                type: "website",
+                locale: "pt_BR",
+                url: canonical,
+                title,
+                description,
+                images: image ? [{ url: image }] : undefined,
+            },
+            robots: { index: true, follow: true },
         };
     } catch {
-        return { title: "Cardápio" };
+        return { title: "Cardápio", robots: { index: false, follow: false } };
     }
 }
 
@@ -50,7 +74,12 @@ export default async function PublicMenuPage({ params }: PageProps) {
         return <MenuUnavailable title="Cardápio não encontrado" />;
     }
 
-    return <MenuClient menu={result.menu} />;
+    return (
+        <>
+            <JsonLd data={buildFoodEstablishmentJsonLd(result.menu)} />
+            <MenuClient menu={result.menu} />
+        </>
+    );
 }
 
 function MenuUnavailable({ title, hint }: { title: string; hint?: string }) {

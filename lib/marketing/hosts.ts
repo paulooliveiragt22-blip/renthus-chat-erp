@@ -67,6 +67,9 @@ function isMarketingAsset(pathname: string): boolean {
         pathname.startsWith("/_next") ||
         pathname === "/favicon.ico" ||
         pathname === "/robots.txt" ||
+        pathname === "/sitemap.xml" ||
+        pathname === "/llms.txt" ||
+        pathname === "/llms-full.txt" ||
         pathname === "/manifest.webmanifest" ||
         pathname.startsWith("/sw.js") ||
         pathname.startsWith("/workbox-") ||

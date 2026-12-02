@@ -1,22 +1,51 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { JsonLd } from "@/components/geo/JsonLd";
 import { MarketingHome } from "@/components/marketing/MarketingHome";
+import { buildFaqPageJsonLd } from "@/lib/geo/buildJsonLd/faqPage";
+import { buildOrganizationGraph } from "@/lib/geo/buildJsonLd/organization";
+import { CANONICAL_MARKETING_ORIGIN } from "@/lib/geo/marketingUrls";
+import { HERO } from "@/lib/marketing/copy";
 import { isMarketingHostname } from "@/lib/marketing/hosts";
 import { resolveRequestHostname } from "@/lib/platform/resolvePlatformRequestHost";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readSiteChatPublicCompany } from "@/src/service/adapters/site/siteChatRpc";
 import { ZAMPELL_SERVICE_COMPANY_ID } from "@/src/service/application/siteChatCompany";
 
+const TITLE = "Zampell Delivery — pedido no WhatsApp, sem comissão por venda";
+const DESCRIPTION = `${HERO.lead} ${HERO.beforeAccent} ${HERO.accent}. ${HERO.subtitle}`;
+
 export const metadata: Metadata = {
-    title: "Zampell Delivery — pedido no WhatsApp, sem comissão por venda",
-    description:
-        "Pra hamburgueria, pizzaria, restaurante e delivery. Agente de IA no WhatsApp, cardápio web e PDV — mensalidade fixa, sem comissão por pedido.",
+    title: TITLE,
+    description: DESCRIPTION,
+    alternates: { canonical: `${CANONICAL_MARKETING_ORIGIN}/` },
+    openGraph: {
+        type: "website",
+        locale: "pt_BR",
+        url: `${CANONICAL_MARKETING_ORIGIN}/`,
+        siteName: "Zampell",
+        title: TITLE,
+        description: DESCRIPTION,
+        images: [{ url: `${CANONICAL_MARKETING_ORIGIN}/brand/renthus-mark.png` }],
+    },
+    twitter: {
+        card: "summary_large_image",
+        title: TITLE,
+        description: DESCRIPTION,
+    },
+    robots: { index: true, follow: true },
 };
 
 export default async function InicioPage() {
     const host = resolveRequestHostname(await headers());
     const siteChat = await loadZampellChat();
-    return <MarketingHome linkToApp={isMarketingHostname(host)} siteChat={siteChat} />;
+    return (
+        <>
+            <JsonLd data={buildOrganizationGraph()} />
+            <JsonLd data={buildFaqPageJsonLd()} />
+            <MarketingHome linkToApp={isMarketingHostname(host)} siteChat={siteChat} />
+        </>
+    );
 }
 
 async function loadZampellChat(): Promise<{ publicKey: string; companyName: string; replies: string[] } | null> {
