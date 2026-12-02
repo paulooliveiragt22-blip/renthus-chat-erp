@@ -46,6 +46,7 @@ Impersonation — proxy `isTenantMutationPath` deny-by-default sob `/api/*` tena
 | `app/api/chatbot/detect-abandoned-carts` | sim |
 | `app/api/chatbot/reactivate` | sim |
 | `app/api/marketplace/sync-catalog` | sim |
+| `app/api/geo/indexnow-ping` | sim (GEO IndexNow) |
 | `app/api/platform/alerts/check` | sim |
 | `app/api/platform/audit/archive` | sim |
 

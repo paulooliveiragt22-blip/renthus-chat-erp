@@ -357,6 +357,8 @@ function isTechnicalApiPublic(pathname: string): boolean {
         pathname.startsWith("/api/chatbot/detect-abandoned-carts") ||
         /** Cron sync catálogo marketplace (F4.1) — Bearer CRON_SECRET. */
         pathname.startsWith("/api/marketplace/sync-catalog") ||
+        /** Cron IndexNow (GEO fase 2) — Bearer CRON_SECRET. */
+        pathname.startsWith("/api/geo/indexnow-ping") ||
         /**
          * Cron diário de cobrança (Vercel, sem cookie de sessão) — autentica via
          * `validateCronAuthorization` (Bearer CRON_SECRET) dentro da própria rota.
@@ -417,6 +419,10 @@ function isPublicAppRoute(pathname: string): boolean {
         pathname === "/c" ||
         pathname.startsWith("/_next") ||
         pathname === "/favicon.ico" ||
+        pathname === "/robots.txt" ||
+        pathname === "/sitemap.xml" ||
+        pathname === "/llms.txt" ||
+        pathname === "/llms-full.txt" ||
         /** PWA: Chrome/Safari/Android validam estes assets sem cookie de sessão. */
         pathname === "/manifest.webmanifest" ||
         pathname === "/sw.js" ||
@@ -428,7 +434,8 @@ function isPublicAppRoute(pathname: string): boolean {
         pathname.startsWith("/assets/") ||
         pathname.startsWith("/marketing/loops/") ||
         pathname === "/offline" ||
-        pathname.startsWith("/offline/")
+        pathname.startsWith("/offline/") ||
+        /^\/[a-zA-Z0-9-]{8,128}\.txt$/.test(pathname)
     );
 }
 

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { notifyIndexNowUrls } from "@/lib/geo/submitIndexNow";
 import { requireCompanyAccess } from "@/lib/workspace/requireCompanyAccess";
 import { requireCapability } from "@/lib/workspace/rbac/requireCapability";
 import { parseMenuSlug, slugFromDisplayName } from "@/lib/public-menu/slug";
@@ -147,13 +148,22 @@ export async function PATCH(req: Request) {
     }
 
     const profile = mapProfile(data as Record<string, unknown>, companyId);
+    const publicUrl = buildPublicMenuAbsoluteUrl(profile.slug, {
+        customDomain: profile.customDomain,
+        customDomainVerified: profile.customDomainVerified,
+    });
+    const pathUrl = buildPublicMenuAbsoluteUrl(profile.slug, { preferPath: true });
+    // IndexNow: avisa Bing/rede quando o cardápio público muda (ativo ou URL canônica).
+    notifyIndexNowUrls(
+        profile.isActive
+            ? [publicUrl, pathUrl].filter((u, i, arr) => arr.indexOf(u) === i)
+            : [pathUrl]
+    );
+
     return NextResponse.json({
         ok: true,
         profile,
         publicPath: `/c/${slugParsed.slug}`,
-        publicUrl: buildPublicMenuAbsoluteUrl(profile.slug, {
-            customDomain: profile.customDomain,
-            customDomainVerified: profile.customDomainVerified,
-        }),
+        publicUrl,
     });
 }

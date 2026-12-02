@@ -1,4 +1,5 @@
 import type { EnvLike } from "@/lib/env/EnvLike";
+import { indexNowKeyPath } from "@/lib/geo/indexNowKey";
 import { OFFICE_LANDING_VISIBLE } from "@/lib/marketing/officeLanding";
 
 const DEFAULT_MARKETING_HOSTS = ["zampell.com.br", "www.zampell.com.br"] as const;
@@ -62,7 +63,7 @@ export type MarketingHostAction =
     | { type: "redirect-local"; pathname: string }
     | { type: "deny" };
 
-function isMarketingAsset(pathname: string): boolean {
+function isMarketingAsset(pathname: string, env: EnvLike = process.env): boolean {
     return (
         pathname.startsWith("/_next") ||
         pathname === "/favicon.ico" ||
@@ -70,6 +71,7 @@ function isMarketingAsset(pathname: string): boolean {
         pathname === "/sitemap.xml" ||
         pathname === "/llms.txt" ||
         pathname === "/llms-full.txt" ||
+        pathname === indexNowKeyPath(env) ||
         pathname === "/manifest.webmanifest" ||
         pathname.startsWith("/sw.js") ||
         pathname.startsWith("/workbox-") ||
@@ -100,7 +102,7 @@ export function marketingHostAction(
     env: EnvLike = process.env
 ): MarketingHostAction {
     if (!isMarketingHostname(host, env)) return { type: "ignore" };
-    if (isMarketingAsset(pathname) || isMarketingReadApi(pathname)) return { type: "next" };
+    if (isMarketingAsset(pathname, env) || isMarketingReadApi(pathname)) return { type: "next" };
     if (pathname === "/") return { type: "rewrite", pathname: "/inicio" };
     if (pathname === "/inicio" || pathname.startsWith("/inicio/")) return { type: "next" };
     if (pathname === "/chat" || pathname.startsWith("/chat/")) return { type: "next" };

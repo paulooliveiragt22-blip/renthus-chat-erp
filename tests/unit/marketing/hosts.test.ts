@@ -42,6 +42,10 @@ describe("marketing host", () => {
         assert.equal(marketingHostAction("www.zampell.com.br", "/llms.txt", env).type, "next");
         assert.equal(marketingHostAction("www.zampell.com.br", "/llms-full.txt", env).type, "next");
         assert.equal(
+            marketingHostAction("www.zampell.com.br", "/zampell-idx-9f2c4a8b7e1d6c03.txt", env).type,
+            "next"
+        );
+        assert.equal(
             marketingHostAction("www.zampell.com.br", "/api/billing/public-plans", env).type,
             "next"
         );

@@ -1,4 +1,4 @@
-# setup-eventbridge-scheduler.ps1
+﻿# setup-eventbridge-scheduler.ps1
 # Configura os 8 crons do ADR-0003 via AWS EventBridge Scheduler + API Destination.
 # Substitui cron-job.org + Vercel Hobby + crons diarios do vercel.json.
 #
@@ -414,6 +414,12 @@ Set-Schedule -Name "marketplace-sync-catalog" `
     -ScheduleExpression "cron(0 4 * * ? *)" `
     -Path "/api/marketplace/sync-catalog" `
     -Description "Sync automatico de catalogo marketplace iFood/Aiqfome (substitui cron Vercel)"
+
+# 6b) GEO IndexNow ping (diario 06:00 UTC = 03:00 BRT) — ADR 0020 fase 2
+Set-Schedule -Name "geo-indexnow-ping" `
+    -ScheduleExpression "cron(0 6 * * ? *)" `
+    -Path "/api/geo/indexnow-ping" `
+    -Description "Reenvia vitrine e cardapios ativos ao IndexNow (Bing/rede)"
 
 # 7) Platform alerts check (15 min) + audit archive (mensal 05:00 UTC dia 1)
 Set-Schedule -Name "platform-alerts-check" `
