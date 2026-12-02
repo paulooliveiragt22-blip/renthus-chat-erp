@@ -19,6 +19,7 @@ import {
 import {
     buildCreateBody,
     buildUpdateBody,
+    reservedCodigoInternos,
     validateProductForm,
     type ProductDraft,
 } from "../domain/payload";
@@ -51,6 +52,8 @@ type Deps = {
 export function useProductForm({ companyId, list }: Deps) {
     const [state, dispatch] = useReducer(productFormReducer, initialFormState);
     const editRequest = useRef(0);
+    const volumesRef = useRef(state.volumes);
+    volumesRef.current = state.volumes;
     const report = (msg: string) => dispatch({ type: "msg", msg });
     const images = useProductImages(report);
     const nameOptions = useProductNameSearch(state.nameSearch, state.open && state.mode === "create");
@@ -220,7 +223,8 @@ export function useProductForm({ companyId, list }: Deps) {
         busy({ codigoLoadingItemId: itemId });
         dispatch({ type: "msg", msg: null });
         try {
-            const codigo = await nextCodigoInterno();
+            const reserved = reservedCodigoInternos(volumesRef.current, itemId);
+            const codigo = await nextCodigoInterno(reserved);
             setVolumes((prev) => applyCodigo(prev, itemId, codigo));
         } catch (e: unknown) {
             fail("Erro ao gerar código", e);

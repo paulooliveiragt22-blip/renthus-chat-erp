@@ -11,7 +11,9 @@ import { resolveItemImages } from "../../app/(admin)/produtos/lista/domain/image
 import {
     buildCreateBody,
     buildUpdateBody,
+    findDuplicateCodigoInterno,
     parseServeAte,
+    reservedCodigoInternos,
     validateProductForm,
     type ProductDraft,
 } from "../../app/(admin)/produtos/lista/domain/payload";
@@ -177,7 +179,7 @@ describe("lista de produtos — formulário", () => {
         volumes: [volume([un, cx]), volume([], { id: "vazio" })],
     };
 
-    it("validação segue a ordem categoria → nome (só criar) → volumes", () => {
+    it("validação segue a ordem categoria → nome (só criar) → volumes → código duplicado", () => {
         assert.equal(validateProductForm("create", { ...state, categoryId: "" }), "Selecione uma categoria.");
         assert.equal(validateProductForm("create", { ...state, name: " " }), "Informe ou selecione o nome do produto.");
         assert.equal(validateProductForm("edit", { ...state, name: "" }), null);
@@ -185,6 +187,16 @@ describe("lista de produtos — formulário", () => {
             validateProductForm("edit", { ...state, volumes: [volume([])] }),
             "Adicione pelo menos um volume com itens."
         );
+        const dupVol = volume([
+            item({ id: "a", codigo_interno: "INT-10" }),
+            item({ id: "b", id_sigla_comercial: "s-cx", siglaLabel: "CX", codigo_interno: " int-10 " }),
+        ]);
+        assert.equal(findDuplicateCodigoInterno([dupVol]), "int-10");
+        assert.match(
+            String(validateProductForm("create", { ...state, volumes: [dupVol] })),
+            /INT-10|int-10/
+        );
+        assert.deepEqual(reservedCodigoInternos([dupVol], "a"), ["int-10"]);
     });
 
     it("payload de criação: sem ids, nome em maiúsculas, ignora volume vazio", () => {

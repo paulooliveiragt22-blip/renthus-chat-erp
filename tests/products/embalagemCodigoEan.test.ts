@@ -17,6 +17,17 @@ describe("produtos embalagem — volume / código / EAN", () => {
         assert.match(sql, /gerar_proximo_codigo_interno/);
     });
 
+    it("gerar código respeita reserved do formulário", () => {
+        const mig = join(root, "supabase/migrations/20261202180000_codigo_interno_gerar_reserved.sql");
+        assert.equal(existsSync(mig), true);
+        const sql = read("supabase/migrations/20261202180000_codigo_interno_gerar_reserved.sql");
+        assert.match(sql, /p_reserved text\[\]/);
+        assert.match(sql, /v_reserved_norm/);
+        const api = read("app/api/admin/products/next-codigo/route.ts");
+        assert.match(api, /p_reserved/);
+        assert.match(api, /reserved/);
+    });
+
     it("lista: coluna EAN opcional + volume_formatado", () => {
         const lista = "app/(admin)/produtos/lista";
         assert.match(read(`${lista}/ListaClient.tsx`), /showEan/);

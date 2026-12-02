@@ -114,11 +114,46 @@ export function buildEditVolumes(volumes: readonly FormVolume[], isAccomp: boole
     }));
 }
 
+/** Códigos já preenchidos no formulário (para o "Gerar" não devolver o mesmo INT-N). */
+export function reservedCodigoInternos(
+    volumes: readonly FormVolume[],
+    exceptItemId?: string
+): string[] {
+    const out: string[] = [];
+    for (const vol of volumes) {
+        for (const it of vol.items) {
+            if (exceptItemId && it.id === exceptItemId) continue;
+            const code = it.codigo_interno.trim();
+            if (code) out.push(code);
+        }
+    }
+    return out;
+}
+
+/** Primeiro código repetido no formulário (case-insensitive), ou `null`. */
+export function findDuplicateCodigoInterno(volumes: readonly FormVolume[]): string | null {
+    const seen = new Set<string>();
+    for (const vol of volumes) {
+        for (const it of vol.items) {
+            const code = it.codigo_interno.trim();
+            if (!code) continue;
+            const key = code.toLowerCase();
+            if (seen.has(key)) return code;
+            seen.add(key);
+        }
+    }
+    return null;
+}
+
 /** Mensagem de erro para o usuário, ou `null` se o formulário pode ser enviado. */
 export function validateProductForm(mode: ProductFormMode, state: ProductDraft): string | null {
     if (!state.categoryId) return "Selecione uma categoria.";
     if (mode === "create" && !state.name.trim()) return "Informe ou selecione o nome do produto.";
     if (volumesWithItems(state.volumes).length === 0) return "Adicione pelo menos um volume com itens.";
+    const dup = findDuplicateCodigoInterno(state.volumes);
+    if (dup) {
+        return `Código interno "${dup}" está repetido em mais de um item. Use Gerar em cada item ou deixe em branco.`;
+    }
     return null;
 }
 

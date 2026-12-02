@@ -27,7 +27,11 @@ export class ProductsApiError extends Error {
 }
 
 export function errorMessage(e: unknown): string {
-    return e instanceof Error ? e.message : String(e);
+    const raw = e instanceof Error ? e.message : String(e);
+    if (/uq_produto_embalagens_company_codigo_interno|duplicate key.*codigo_interno/i.test(raw)) {
+        return 'Código interno já está em uso nesta empresa. Use "Gerar" em cada item ou escolha outro código.';
+    }
+    return raw;
 }
 
 type RequestOptions = Omit<RequestInit, "signal" | "credentials"> & {
@@ -105,9 +109,9 @@ export async function searchProductNames(q: string): Promise<NamedOption[]> {
     return asRecords(json.products).map((p) => ({ id: str(p.id), name: str(p.name) }));
 }
 
-export async function nextCodigoInterno(): Promise<string> {
+export async function nextCodigoInterno(reserved: readonly string[] = []): Promise<string> {
     const json = await requestJson("/api/admin/products/next-codigo", {
-        method: "POST",
+        ...jsonInit("POST", { reserved: [...reserved] }),
         fallbackError: "falha ao gerar código",
     });
     return str(json.codigo);
