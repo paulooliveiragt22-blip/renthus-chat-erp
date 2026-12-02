@@ -1,6 +1,7 @@
 ---
-description: Checklist de segurança obrigatório para toda nova tabela/função criada em migrations Supabase
-alwaysApply: true
+description: Checklist de segurança obrigatório (RLS + FORCE + revoke + policy service_role, SECURITY DEFINER com search_path, unique de idempotência) para toda nova tabela/função criada em migration Supabase. Carregar sempre que a tarefa criar tabela, função ou RPC.
+globs: supabase/migrations/**/*.sql
+alwaysApply: false
 ---
 
 # Segurança em migrations Supabase — checklist obrigatório

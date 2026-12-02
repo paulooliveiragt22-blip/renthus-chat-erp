@@ -1,0 +1,13 @@
+private_downloads/
+*.exe
+*.msi
+*.zip
+*.dmg
+*.AppImage
+*.mp4
+*.mov
+*.ico
+*.woff
+*.woff2
+renthus-print-agent/dist/
+renthus-print-agent/out/

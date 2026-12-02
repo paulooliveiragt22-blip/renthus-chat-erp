@@ -1,6 +1,7 @@
 ---
-description: Sempre aplicar migrations no remoto via MCP supabase (apply_migration/execute_sql); CLI só se o MCP falhar
-alwaysApply: true
+description: Processo obrigatório para criar/alterar migration Supabase — aplicar no remoto via MCP (apply_migration/execute_sql); CLI só se o MCP falhar. Carregar sempre que a tarefa envolver SQL/schema/RPC.
+globs: supabase/migrations/**/*.sql
+alwaysApply: false
 ---
 
 # Migrations Supabase — aplicação obrigatória

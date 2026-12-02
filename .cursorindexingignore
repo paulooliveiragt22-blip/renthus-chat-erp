@@ -1,0 +1,8 @@
+# Fora do índice de busca semântica, mas ainda legíveis sob demanda (@arquivo).
+# Arquivos grandes e de baixo valor semântico: ruído em busca, custo em contexto.
+
+package-lock.json
+*.log
+coverage/
+test-results/
+playwright-report/
