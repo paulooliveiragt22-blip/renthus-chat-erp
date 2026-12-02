@@ -59,6 +59,7 @@
     "src/pro/replay/structuredOrderExtract.ts",
     "scripts/replay-thread.ts",
     "lib/products/**/*.ts",
+    "app/(admin)/produtos/lista/domain/**/*.ts",
     "lib/public-menu/**/*.ts",
     "lib/security/**/*.ts",
     "lib/channels/**/*.ts",

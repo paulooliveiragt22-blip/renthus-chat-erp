@@ -18,11 +18,13 @@ describe("produtos embalagem — volume / código / EAN", () => {
     });
 
     it("lista: coluna EAN opcional + volume_formatado", () => {
-        const ui = read("app/(admin)/produtos/lista/ListaClient.tsx");
-        assert.match(ui, /showEan/);
-        assert.match(ui, /volume_formatado/);
-        assert.match(ui, /case_codigo_barras_ean/);
-        assert.match(ui, /EAN \{isUnSigla/);
+        const lista = "app/(admin)/produtos/lista";
+        assert.match(read(`${lista}/ListaClient.tsx`), /showEan/);
+        const table = read(`${lista}/components/ProductListTable.tsx`);
+        assert.match(table, /showEan && <span className="text-right">EAN<\/span>/);
+        assert.match(table, /case_codigo_barras_ean/);
+        assert.match(read(`${lista}/domain/rows.ts`), /volume_formatado/);
+        assert.match(read(`${lista}/components/EmbalagemItemCard.tsx`), /EAN \{isUn \? "\(UN\)"/);
     });
 
     it("PDV scan continua por codigo_interno / EAN", () => {
