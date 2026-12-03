@@ -20,7 +20,7 @@ type ItemPayloadBase = {
 };
 
 type VolumePayloadBase = {
-    volume_quantidade: number | null;
+    volume_quantidade: string | null;
     id_unit_type: string | null;
     estoque_atual: number;
     estoque_minimo: number;
@@ -83,7 +83,7 @@ function itemPayload(it: FormItem, isAccomp: boolean): ItemPayloadBase {
 
 function volumePayload(vol: FormVolume): VolumePayloadBase {
     return {
-        volume_quantidade: vol.volume_quantidade ? Number(vol.volume_quantidade.replaceAll(",", ".")) : null,
+        volume_quantidade: vol.volume_quantidade.trim() || null,
         id_unit_type: vol.id_unit_type || null,
         estoque_atual: vol.estoque_atual ? roundedInt(vol.estoque_atual) : 0,
         estoque_minimo: vol.estoque_minimo ? roundedInt(vol.estoque_minimo) : 0,
@@ -145,11 +145,30 @@ export function findDuplicateCodigoInterno(volumes: readonly FormVolume[]): stri
     return null;
 }
 
+/** Chave alinhada ao unique `idx_product_volumes_product_volume`. */
+export function productVolumeKey(vol: Pick<FormVolume, "volume_quantidade" | "id_unit_type">): string {
+    return `${vol.volume_quantidade.trim()}|${vol.id_unit_type ?? ""}`;
+}
+
+/** `true` se há dois tamanhos com o mesmo volume/unidade (inclui dois sem tamanho). */
+export function hasDuplicateProductVolume(volumes: readonly FormVolume[]): boolean {
+    const seen = new Set<string>();
+    for (const vol of volumesWithItems(volumes)) {
+        const key = productVolumeKey(vol);
+        if (seen.has(key)) return true;
+        seen.add(key);
+    }
+    return false;
+}
+
 /** Mensagem de erro para o usuário, ou `null` se o formulário pode ser enviado. */
 export function validateProductForm(mode: ProductFormMode, state: ProductDraft): string | null {
     if (!state.categoryId) return "Selecione uma categoria.";
     if (mode === "create" && !state.name.trim()) return "Informe ou selecione o nome do produto.";
     if (volumesWithItems(state.volumes).length === 0) return "Adicione pelo menos um volume com itens.";
+    if (hasDuplicateProductVolume(state.volumes)) {
+        return "Há dois tamanhos iguais (mesmo volume/unidade). Use um bloco só e adicione UN/CX como itens — ou diferencie o tamanho.";
+    }
     const dup = findDuplicateCodigoInterno(state.volumes);
     if (dup) {
         return `Código interno "${dup}" está repetido em mais de um item. Use Gerar em cada item ou deixe em branco.`;

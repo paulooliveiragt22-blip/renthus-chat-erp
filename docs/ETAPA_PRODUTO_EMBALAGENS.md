@@ -49,9 +49,10 @@ só pré-preenchimento do formulário; o servidor grava o que recebe.
 
 ## O que falta finalizar
 
-1. **Volume na UI de produtos** — escolher unidade de volume (`id_unit_type`) e preencher
-   `volume_quantidade` (ex.: 350 ml) na lista e nos modais de criar/editar; exibir como "350 ml"
-   quando houver; persistir os dois campos em `produto_embalagens`.
+1. **Volume na UI de produtos** — ✅ `volume_quantidade` é `text` (aceita `350`, `P`, `1,5`);
+   unidade via `id_unit_type`; **Nova medida** no formulário chama `rpc_create_unit_type`
+   (`20261202220000_volume_quantidade_text_unit_types.sql`). Unique
+   `idx_product_volumes_product_volume` mantido.
 2. **Código interno por embalagem (bipar)** — adicionar coluna `codigo_interno` em
    `produto_embalagens` (único por empresa ou global, conforme a regra desejada); na busca do PDV
    e em qualquer leitura por código, buscar por esse campo para retornar a **embalagem exata**
@@ -60,9 +61,9 @@ só pré-preenchimento do formulário; o servidor grava o que recebe.
 3. **Lista de produtos — colunas e edição** — EAN e código interno como colunas opcionais na
    tabela; no modal de edição, permitir editar o **EAN da CX** separadamente quando existir
    embalagem CX (caixa/fardo com EAN diferente da unidade).
-4. **Cadastro de siglas e unidades por empresa (opcional nesta etapa)** — telas/modais em
-   Configurações para CRUD de `siglas_comerciais` e `unit_types` filtrados por `company_id`.
-   O seed já cria UN, CX, FARD, PAC e ml, L, kg, m.
+4. **Cadastro de siglas e unidades por empresa** — no formulário de produto: **Nova sigla**
+   (`rpc_create_sigla`) e **Nova medida** (`rpc_create_unit_type`). CRUD completo em
+   Configurações fica para depois. Seed: UN, CX, FARD, PAC e ml, L, kg, m.
 5. **Consistência e testes** — garantir que nenhum código use `products.price` ou
    `produto_embalagens.sigla_comercial` (texto); testar o fluxo completo: criar produto com
    UN+CX, PDV (busca + venda), pedido pelo chatbot, baixa de estoque e financeiro (receita e

@@ -3,6 +3,7 @@ import {
     createCategory,
     createProduct,
     createSigla,
+    createUnitType,
     deleteProduct,
     errorMessage,
     fetchProductDetail,
@@ -257,6 +258,18 @@ export function useProductForm({ companyId, list }: Deps) {
         }
     }
 
+    async function quickCreateUnitType(sigla: string, descricao: string): Promise<boolean> {
+        if (!sigla.trim() || !companyId) return false;
+        try {
+            const unit = await createUnitType(sigla, descricao);
+            list.addUnitType(unit);
+            return true;
+        } catch (e: unknown) {
+            fail("Erro", e);
+            return false;
+        }
+    }
+
     const editor = {
         volumes: state.volumes,
         siglas: list.siglas,
@@ -298,6 +311,7 @@ export function useProductForm({ companyId, list }: Deps) {
         toggleAcomp: (option: NamedOption) => patch({ acomp: toggleAcomp(state.acomp, option) }),
         quickCreateCategory,
         quickCreateSigla,
+        quickCreateUnitType,
     };
 }
 

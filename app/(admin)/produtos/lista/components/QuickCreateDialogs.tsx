@@ -57,6 +57,73 @@ export function QuickCreateCategoryDialog({
     );
 }
 
+export function QuickCreateUnitTypeDialog({
+    open,
+    onClose,
+    onCreate,
+}: QuickDialogProps & Readonly<{ onCreate: (sigla: string, descricao: string) => Promise<boolean> }>) {
+    const [sigla, setSigla] = useState("");
+    const [descricao, setDescricao] = useState("");
+    const [busy, setBusy] = useState(false);
+
+    async function submit() {
+        setBusy(true);
+        const ok = await onCreate(sigla, descricao);
+        setBusy(false);
+        if (!ok) return;
+        setSigla("");
+        setDescricao("");
+        onClose();
+    }
+
+    return (
+        <Modal title="Nova medida" open={open} onClose={onClose}>
+            <form
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    void submit();
+                }}
+            >
+                <div className="space-y-3">
+                    <div>
+                        <label htmlFor="quick-unit-sigla" className="mb-1 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                            Medida
+                        </label>
+                        <input
+                            id="quick-unit-sigla"
+                            value={sigla}
+                            onChange={(e) => setSigla(e.target.value)}
+                            placeholder="m², un, g…"
+                            className={inputCls}
+                            autoFocus
+                        />
+                    </div>
+                    <div>
+                        <label htmlFor="quick-unit-desc" className="mb-1 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                            Descrição (opcional)
+                        </label>
+                        <input
+                            id="quick-unit-desc"
+                            value={descricao}
+                            onChange={(e) => setDescricao(e.target.value)}
+                            placeholder="Metro quadrado…"
+                            className={inputCls}
+                        />
+                    </div>
+                </div>
+                <div className="mt-4 flex gap-2">
+                    <button type="submit" disabled={busy || !sigla.trim()} className={confirmBtnCls}>
+                        Criar
+                    </button>
+                    <button type="button" onClick={onClose} className={cancelBtnCls}>
+                        Cancelar
+                    </button>
+                </div>
+            </form>
+        </Modal>
+    );
+}
+
 export function QuickCreateSiglaDialog({
     open,
     onClose,

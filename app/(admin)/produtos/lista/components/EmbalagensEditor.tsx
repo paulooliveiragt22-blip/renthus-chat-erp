@@ -10,6 +10,7 @@ type EmbalagensEditorProps = Readonly<{
     editor: EmbalagensEditorController;
     hint: string;
     onNewSigla: () => void;
+    onNewUnitType: () => void;
     showActiveToggle: boolean;
     renderItemMedia?: (vol: FormVolume, it: FormItem) => ReactNode;
     renderItemFooter?: (vol: FormVolume, it: FormItem) => ReactNode;
@@ -19,6 +20,7 @@ export function EmbalagensEditor({
     editor,
     hint,
     onNewSigla,
+    onNewUnitType,
     showActiveToggle,
     renderItemMedia,
     renderItemFooter,
@@ -36,6 +38,13 @@ export function EmbalagensEditor({
                         className="rounded-md border border-zinc-200 px-2 py-1 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300"
                     >
                         Nova sigla
+                    </button>
+                    <button
+                        type="button"
+                        onClick={onNewUnitType}
+                        className="rounded-md border border-zinc-200 px-2 py-1 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300"
+                    >
+                        Nova medida
                     </button>
                     <button type="button" onClick={editor.addVolume} className={primaryOrangeBtnCls}>
                         <Plus className="h-3 w-3" /> Adicionar embalagem
@@ -60,9 +69,10 @@ export function EmbalagensEditor({
                                     <input
                                         value={vol.volume_quantidade}
                                         onChange={(e) => editor.updateVolume(vol.id, { volume_quantidade: e.target.value })}
-                                        placeholder="350"
+                                        placeholder="350, P, 1,5…"
                                         aria-label="Tamanho"
-                                        className={cn(inputCls, "w-20 py-1.5 text-xs")}
+                                        inputMode="text"
+                                        className={cn(inputCls, "w-28 py-1.5 text-xs")}
                                     />
                                     <select
                                         value={vol.id_unit_type ?? ""}
@@ -72,7 +82,7 @@ export function EmbalagensEditor({
                                             const u = editor.unitTypes.find((x) => x.id === val);
                                             editor.updateVolume(vol.id, { id_unit_type: val, unitLabel: u?.sigla ?? "ml" });
                                         }}
-                                        className={cn(selectCls, "w-20 py-1.5 text-xs")}
+                                        className={cn(selectCls, "w-24 py-1.5 text-xs")}
                                     >
                                         <option value="">—</option>
                                         {editor.unitTypes.map((u) => (

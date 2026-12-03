@@ -21,7 +21,7 @@ export function normalizeRowsFromView(input: unknown): Row[] {
             id: str(r.id),
             product_id: str(r.product_id),
             details: strOrNull(r.details),
-            volume_value: numOrNull(r.volume_value),
+            volume_value: strOrNull(r.volume_value),
             volume_formatado: strOrNull(r.volume_formatado),
             unit_type_sigla: strOrNull(r.unit_type_sigla),
             unit: toUnit(r.unit),

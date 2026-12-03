@@ -12,6 +12,7 @@ import {
     buildCreateBody,
     buildUpdateBody,
     findDuplicateCodigoInterno,
+    hasDuplicateProductVolume,
     parseServeAte,
     reservedCodigoInternos,
     validateProductForm,
@@ -199,6 +200,30 @@ describe("lista de produtos — formulário", () => {
         assert.deepEqual(reservedCodigoInternos([dupVol], "a"), ["int-10"]);
     });
 
+    it("rejeita dois tamanhos iguais (ex.: dois blocos sem medida)", () => {
+        const a = volume([item({ id: "1" })], { id: "va", volume_quantidade: "", id_unit_type: null });
+        const b = volume([item({ id: "2" })], { id: "vb", volume_quantidade: "", id_unit_type: null });
+        assert.equal(hasDuplicateProductVolume([a, b]), true);
+        assert.match(
+            String(validateProductForm("create", { ...state, volumes: [a, b] })),
+            /dois tamanhos iguais/i
+        );
+        assert.equal(
+            hasDuplicateProductVolume([
+                volume([item({ id: "1" })], { id: "v1", volume_quantidade: "350", id_unit_type: "ut-ml" }),
+                volume([item({ id: "2" })], { id: "v2", volume_quantidade: "600", id_unit_type: "ut-ml" }),
+            ]),
+            false
+        );
+        assert.equal(
+            hasDuplicateProductVolume([
+                volume([item({ id: "1" })], { id: "v1", volume_quantidade: "P", id_unit_type: null }),
+                volume([item({ id: "2" })], { id: "v2", volume_quantidade: "G", id_unit_type: null }),
+            ]),
+            false
+        );
+    });
+
     it("payload de criação: sem ids, nome em maiúsculas, ignora volume vazio", () => {
         const body = buildCreateBody(state);
         assert.equal(body.name, "SKOL");
@@ -208,6 +233,15 @@ describe("lista de produtos — formulário", () => {
         assert.deepEqual(body.acompanhamento_ids, []);
         assert.equal(body.volumes[0].items[1].preco_custo, 30);
         assert.equal(body.volumes[0].items[0].estoque, "24");
+        assert.equal(body.volumes[0].volume_quantidade, "350");
+    });
+
+    it("payload preserva tamanho textual (não força Number)", () => {
+        const body = buildCreateBody({
+            ...state,
+            volumes: [volume([un], { volume_quantidade: "P" })],
+        });
+        assert.equal(body.volumes[0].volume_quantidade, "P");
     });
 
     it("payload de edição: leva ids reais e is_active por item; acompanhamento só se marcado", () => {

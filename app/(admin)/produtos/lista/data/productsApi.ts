@@ -31,6 +31,9 @@ export function errorMessage(e: unknown): string {
     if (/uq_produto_embalagens_company_codigo_interno|duplicate key.*codigo_interno/i.test(raw)) {
         return 'Código interno já está em uso nesta empresa. Use "Gerar" em cada item ou escolha outro código.';
     }
+    if (/idx_product_volumes_product_volume|dois tamanhos iguais/i.test(raw)) {
+        return "Há dois tamanhos iguais (mesmo volume/unidade). Use um bloco só e adicione UN/CX como itens — ou diferencie o tamanho.";
+    }
     return raw;
 }
 
@@ -101,6 +104,14 @@ export async function createSigla(sigla: string, descricao: string): Promise<Sig
         fallbackError: "falha ao criar sigla",
     });
     return { id: str(json.id), sigla: str(json.sigla, sigla.trim().toUpperCase()) };
+}
+
+export async function createUnitType(sigla: string, descricao: string): Promise<UnitTypeOption> {
+    const json = await requestJson("/api/admin/products/unit-types", {
+        ...jsonInit("POST", { sigla: sigla.trim(), descricao: descricao.trim() || null }),
+        fallbackError: "falha ao criar medida",
+    });
+    return { id: str(json.id), sigla: str(json.sigla, sigla.trim()) };
 }
 
 export async function searchProductNames(q: string): Promise<NamedOption[]> {

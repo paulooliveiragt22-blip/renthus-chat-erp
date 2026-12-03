@@ -12,7 +12,7 @@ import { primaryOrangeBtnCls, sectionCls, selectCls } from "./formStyles";
 import { ProductFlagsBar } from "./ProductFlagsBar";
 import { ProductNameInput, ProductNameSearch } from "./ProductNameField";
 import { ProductPhotoField } from "./ProductPhotoField";
-import { QuickCreateCategoryDialog, QuickCreateSiglaDialog } from "./QuickCreateDialogs";
+import { QuickCreateCategoryDialog, QuickCreateSiglaDialog, QuickCreateUnitTypeDialog } from "./QuickCreateDialogs";
 
 type ProductFormDialogProps = Readonly<{
     form: ProductFormController;
@@ -28,6 +28,7 @@ export function ProductFormDialog({ form, categories }: ProductFormDialogProps) 
     const { state, images, editor } = form;
     const [categoryOpen, setCategoryOpen] = useState(false);
     const [siglaOpen, setSiglaOpen] = useState(false);
+    const [unitTypeOpen, setUnitTypeOpen] = useState(false);
     const [acompOpen, setAcompOpen] = useState(false);
 
     const isEdit = state.mode === "edit";
@@ -153,6 +154,7 @@ export function ProductFormDialog({ form, categories }: ProductFormDialogProps) 
                             editor={editor}
                             hint={HINT[state.mode]}
                             onNewSigla={() => setSiglaOpen(true)}
+                            onNewUnitType={() => setUnitTypeOpen(true)}
                             showActiveToggle={isEdit}
                             renderItemMedia={
                                 isEdit && selected
@@ -215,6 +217,7 @@ export function ProductFormDialog({ form, categories }: ProductFormDialogProps) 
 
             <QuickCreateCategoryDialog open={categoryOpen} onClose={() => setCategoryOpen(false)} onCreate={form.quickCreateCategory} />
             <QuickCreateSiglaDialog open={siglaOpen} onClose={() => setSiglaOpen(false)} onCreate={form.quickCreateSigla} />
+            <QuickCreateUnitTypeDialog open={unitTypeOpen} onClose={() => setUnitTypeOpen(false)} onCreate={form.quickCreateUnitType} />
             <AcompanhamentoPickerDialog
                 open={acompOpen}
                 onClose={() => setAcompOpen(false)}

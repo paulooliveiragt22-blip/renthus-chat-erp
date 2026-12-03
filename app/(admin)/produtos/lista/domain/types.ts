@@ -26,7 +26,7 @@ export type Row = {
     product_id: string;
     details: string | null;
     id_unit_type: string | null;
-    volume_value: number | null;
+    volume_value: string | null;
     volume_formatado: string | null;
     unit_type_sigla: string | null;
     unit: Unit;

@@ -101,6 +101,10 @@ export function useProductList(companyId: string | null | undefined) {
         setSiglas((prev) => [...prev, sigla]);
     }, []);
 
+    const addUnitType = useCallback((unit: UnitTypeOption) => {
+        setUnitTypes((prev) => (prev.some((u) => u.id === unit.id) ? prev : [...prev, unit]));
+    }, []);
+
     return {
         rows,
         categories,
@@ -113,6 +117,7 @@ export function useProductList(companyId: string | null | undefined) {
         reload,
         reloadCategories,
         addSigla,
+        addUnitType,
         toggleActive,
     };
 }
