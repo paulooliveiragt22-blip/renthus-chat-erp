@@ -1,3 +1,4 @@
+import type { QuoteCommand, QuoteRateView } from "@/src/service/domain/measureQuote";
 import type { SitePlanCard } from "@/src/service/domain/offeringSpeech";
 import type { ServiceModelMessage } from "@/src/service/domain/modelMessages";
 import type { ServiceFaqView } from "@/src/service/domain/faq";
@@ -107,6 +108,14 @@ export type ServiceDataPort = {
         threadId: string,
         lead: TrialLeadInput
     ): Promise<ServiceCommandResult>;
+    listQuoteRates(companyId: string): Promise<QuoteRateView[]>;
+    priceQuote(
+        companyId: string,
+        rateId: string,
+        widthMm: number,
+        heightMm: number,
+        idempotencyKey: string
+    ): Promise<QuoteCommand>;
 };
 
 export type ServiceWalletPort = {

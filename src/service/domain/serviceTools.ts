@@ -14,6 +14,9 @@ export function toolsForTurn(
     trialLeads = false
 ): ServiceToolName[] {
     const base = channel === "site" ? [...SITE] : toolsForProfile(profile);
+    if (profile.measureQuotesEnabled) {
+        base.push("list_quote_rates", "price_quote");
+    }
     return trialLeads ? [...base, "save_trial_lead"] : base;
 }
 

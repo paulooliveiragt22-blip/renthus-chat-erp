@@ -14,6 +14,7 @@ import {
     rescheduleInput,
     respondInput,
     saveTrialLeadInput,
+    priceQuoteInput,
     saveVisitorInput,
     appointmentIdInput,
 } from "@/src/service/domain/toolInput";
@@ -100,6 +101,13 @@ function buildTools(input: ServiceModelRequest): Record<string, unknown> {
                     execute: async (raw) => run(name, raw),
                 });
                 break;
+            case "price_quote":
+                tools[name] = tool({
+                    description: descriptionFor(name),
+                    inputSchema: priceQuoteInput,
+                    execute: async (raw) => run(name, raw),
+                });
+                break;
             case "save_visitor":
                 tools[name] = tool({
                     description: descriptionFor(name),
@@ -154,6 +162,10 @@ function descriptionFor(name: ServiceToolName): string {
             return "Lista cards abertos ou em andamento deste telefone.";
         case "propose_case":
             return "Oferece abrir um card. Não abre o card.";
+        case "list_quote_rates":
+            return "Lista os itens de orçamento. priced falso significa sem preço. Não invente valor e não multiplique.";
+        case "price_quote":
+            return "Calcula um retângulo. measures é o texto da pessoa, com unidade. Copie speak. Não recalcule. Não diga que enviou PDF.";
         case "request_human":
             return "Chama uma pessoa da empresa.";
         case "respond_to_customer":

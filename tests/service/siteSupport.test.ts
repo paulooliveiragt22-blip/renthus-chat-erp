@@ -39,6 +39,7 @@ describe("suporte do chat do site", () => {
                     casesEnabled: false,
                     cancelEnabled: false,
                     rescheduleEnabled: false,
+                    measureQuotesEnabled: false,
                     timeZone: "America/Cuiaba",
                     labels: { aberto: "Aberto", em_andamento: "Andamento", concluido: "Concluído", perdido: "Perdido" },
                 }),
@@ -58,6 +59,8 @@ describe("suporte do chat do site", () => {
                     return { ok: true, code: "ok" };
                 },
                 saveTrialLead: async () => ({ ok: false, code: "flag_off" }),
+                listQuoteRates: async () => [],
+                priceQuote: async () => ({ ok: false, code: "flag_off" }),
             },
             wallet: { begin: async () => ({ allowed: true }), settle: async () => undefined, release: async () => undefined },
             model: { run: async () => { throw new Error("modelo não entra no meio do suporte"); } },

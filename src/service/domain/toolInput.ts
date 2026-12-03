@@ -40,6 +40,11 @@ export const saveTrialLeadInput = z.object({
     email: z.string().trim().toLowerCase().email().max(254),
 });
 
+export const priceQuoteInput = z.object({
+    rate_id: z.string().uuid(),
+    measures: z.string().trim().min(1).max(80),
+});
+
 export const respondInput = z.object({
     reply_text: z.string().max(1000),
 });

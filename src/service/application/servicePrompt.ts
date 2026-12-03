@@ -1,6 +1,14 @@
 import { faqPromptBlock, type ServiceFaqView } from "@/src/service/domain/faq";
 import type { ServiceProfileView } from "@/src/service/domain/types";
 
+const QUOTE_RULES = [
+    "Orçamento por medida: chame list_quote_rates. O preço do m² não vem nessa lista.",
+    "Se a pessoa escrever um retângulo com unidade, chame price_quote com rate_id e o texto da medida como ela escreveu. Não converta e não faça conta.",
+    "Copie o campo speak. Não troque o total.",
+    "Se a ferramenta devolver human_only, no_rate, need_unit ou not_rectangle, não fale número. Peça foto ou projeto e chame request_human.",
+    "Letra caixa e móvel planejado ficam como humano na tabela. Não invente m² para eles.",
+];
+
 const TRIAL_LEAD_RULES = [
     "Teste grátis: a Zampell oferece 7 dias grátis no plano Pro. Vale no chat do site e no WhatsApp.",
     "Se a pessoa quiser testar, pedir o teste ou chamar a equipe para isso, peça os dados do cadastro: nome da empresa, CNPJ, WhatsApp da loja com DDD e e-mail. Pode pedir juntos ou um por vez.",
@@ -15,6 +23,7 @@ export function buildServicePrompt(
     faqs: readonly ServiceFaqView[] = [],
     trialLeads = false
 ): string {
+    const measureQuotes = profile.measureQuotesEnabled === true;
     const lines = [
         channel === "site"
             ? "Você atende uma empresa de serviço no chat do site."
@@ -22,7 +31,8 @@ export function buildServicePrompt(
         "Fale em português do Brasil, curto. Uma ideia por linha. Não use markdown nem asterisco.",
         "Não invente preço e não faça conta. Se falar de plano, use só price_label ou o texto speak. Sob consulta não vira número.",
         "Não escreva URL. Se a oferta tiver has_link, o botão sai depois da frase.",
-        ...(channel === "site"
+        ...(measureQuotes ? QUOTE_RULES : []),
+        ...(channel === "site" && !measureQuotes
             ? [
                 "Este canal tira dúvida. Não ofereça horário, card nem lista de planos.",
                 "Se a fala corresponder a uma dúvida cadastrada, responda com essa resposta. Não troque a dúvida por plano.",
@@ -32,6 +42,13 @@ export function buildServicePrompt(
                 "Se nenhuma dúvida cadastrada responder, ou se pedirem suporte, chame request_human. Não invente. Não escreva link.",
                 "No suporte, o sistema abre o formulário de nome e WhatsApp e depois manda o botão de chamar.",
                 "Não prometa marcação de horário neste chat.",
+            ]
+            : channel === "site"
+            ? [
+                "Este chat fecha orçamento de um retângulo. Não ofereça horário nem card.",
+                "Se a fala corresponder a uma dúvida cadastrada, responda com essa resposta.",
+                "Sem medida, peça foto ou projeto e chame request_human. Não fale preço.",
+                "Quando a pessoa já deu nome e WhatsApp, chame save_visitor. Não invente telefone.",
             ]
             : [
                 "Horário novo não fica marcado na ferramenta. propose_slot só oferece. O cliente confirma no botão.",

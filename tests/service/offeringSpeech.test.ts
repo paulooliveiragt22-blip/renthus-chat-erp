@@ -90,6 +90,7 @@ describe("contato do chat do site", () => {
             casesEnabled: true,
             cancelEnabled: false,
             rescheduleEnabled: false,
+            measureQuotesEnabled: false,
             timeZone: "America/Cuiaba",
             labels: CASE_STAGE_LABELS,
         };
@@ -128,6 +129,8 @@ describe("contato do chat do site", () => {
                         return { ok: true, code: "ok" };
                     },
                     saveTrialLead: async () => ({ ok: false, code: "flag_off" }),
+                    listQuoteRates: async () => [],
+                    priceQuote: async () => ({ ok: false, code: "flag_off" }),
                 },
                 wallet: {
                     begin: async () => ({ allowed: true }),
@@ -441,6 +444,7 @@ function salesPorts(
                 casesEnabled: true,
                 cancelEnabled: false,
                 rescheduleEnabled: false,
+                measureQuotesEnabled: false,
                 timeZone: "America/Cuiaba",
                 labels: CASE_STAGE_LABELS,
             }),
@@ -459,6 +463,8 @@ function salesPorts(
                 return { ok: true as const, code: "ok" as const };
             },
             saveTrialLead: async () => ({ ok: false as const, code: "flag_off" as const }),
+            listQuoteRates: async () => [],
+            priceQuote: async () => ({ ok: false as const, code: "flag_off" as const }),
         },
         wallet: {
             begin: async () => ({ allowed: true }),

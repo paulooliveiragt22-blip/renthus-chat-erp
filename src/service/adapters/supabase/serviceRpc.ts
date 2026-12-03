@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ServiceFaqView } from "@/src/service/domain/faq";
+import type { PricedQuote, QuoteCommand, QuoteRateView } from "@/src/service/domain/measureQuote";
 import { isServicePreset } from "@/src/service/domain/preset";
 import {
     CASE_STAGE_LABELS,
@@ -80,6 +81,7 @@ export function createServiceDataPort(admin: SupabaseClient): ServiceDataPort {
                 casesEnabled: row.cases_enabled === true,
                 cancelEnabled: row.whatsapp_cancel_enabled === true,
                 rescheduleEnabled: row.whatsapp_reschedule_enabled === true,
+                measureQuotesEnabled: row.measure_quotes_enabled === true,
                 timeZone: typeof row.time_zone === "string" ? row.time_zone : "America/Cuiaba",
                 labels: {
                     aberto: labelOf(labels, "aberto"),
@@ -214,6 +216,24 @@ export function createServiceDataPort(admin: SupabaseClient): ServiceDataPort {
                 })
             );
         },
+        async listQuoteRates(companyId) {
+            const raw = await callRpc(admin, "rpc_service_list_quote_rates", {
+                p_company_id: companyId,
+                p_active_only: true,
+            });
+            return mapRows(raw).flatMap(mapQuoteRate);
+        },
+        async priceQuote(companyId, rateId, widthMm, heightMm, idempotencyKey) {
+            return mapQuote(
+                await callRpc(admin, "rpc_service_price_quote", {
+                    p_company_id: companyId,
+                    p_rate_id: rateId,
+                    p_width_mm: widthMm,
+                    p_height_mm: heightMm,
+                    p_idempotency_key: idempotencyKey,
+                })
+            );
+        },
     };
 }
 
@@ -247,6 +267,49 @@ function mapAppointment(row: Record<string, unknown>): ServiceAppointmentView[] 
         return [];
     }
     return [{ id: row.id, offeringName: row.offering_name, startsAt: row.starts_at }];
+}
+
+function mapQuoteRate(row: Record<string, unknown>): QuoteRateView[] {
+    if (typeof row.id !== "string" || typeof row.name !== "string") return [];
+    if (row.unit !== "m2" && row.unit !== "human") return [];
+    return [{
+        id: row.id,
+        name: row.name,
+        unit: row.unit,
+        priceCents: typeof row.price_cents === "number" ? row.price_cents : null,
+        active: row.active === true,
+    }];
+}
+
+function mapQuote(raw: unknown): QuoteCommand {
+    const row = asRecord(raw);
+    if (!row || row.ok !== true) {
+        const code = row?.code;
+        if (code === "flag_off" || code === "human_only" || code === "no_rate" || code === "not_service") {
+            return { ok: false, code };
+        }
+        return { ok: false, code: "rate_invalid" };
+    }
+    if (
+        typeof row.name !== "string"
+        || typeof row.width_mm !== "number"
+        || typeof row.height_mm !== "number"
+        || typeof row.unit_price_cents !== "number"
+        || typeof row.amount_cents !== "number"
+    ) {
+        return { ok: false, code: "rate_invalid" };
+    }
+    const pdfStatus: PricedQuote["pdfStatus"] = row.pdf_status === "ready" ? "ready" : "awaiting_template";
+    return {
+        ok: true,
+        code: "ok",
+        name: row.name,
+        widthMm: row.width_mm,
+        heightMm: row.height_mm,
+        unitPriceCents: row.unit_price_cents,
+        amountCents: row.amount_cents,
+        pdfStatus,
+    };
 }
 
 function mapCase(row: Record<string, unknown>): ServiceCaseView[] {

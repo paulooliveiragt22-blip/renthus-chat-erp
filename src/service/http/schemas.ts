@@ -63,6 +63,29 @@ export const siteChatPostSchema = z
     })
     .strict();
 
+export const upsertQuoteRateSchema = z
+    .object({
+        id: z.string().uuid().nullable().optional(),
+        name: z.string().trim().min(1).max(80),
+        unit: z.enum(["m2", "human"]),
+        priceCents: z.number().int().positive().max(100_000_000).nullable(),
+        active: z.boolean().optional(),
+    })
+    .superRefine((value, ctx) => {
+        if (value.unit === "human" && value.priceCents != null) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["priceCents"] });
+        }
+    });
+
+export const deleteQuoteRateSchema = z.object({
+    id: z.string().uuid(),
+});
+
+export const measureQuotesSchema = z.object({
+    action: z.literal("measure_quotes"),
+    enabled: z.boolean(),
+});
+
 export const siteChatRepliesSchema = z.object({
     action: z.literal("replies"),
     replies: z.array(z.string().trim().min(1).max(80)).max(3),

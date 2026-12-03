@@ -60,6 +60,8 @@ export const SERVICE_TOOL_NAMES = [
     "request_human",
     "save_visitor",
     "save_trial_lead",
+    "list_quote_rates",
+    "price_quote",
     "respond_to_customer",
 ] as const;
 
@@ -96,6 +98,7 @@ export type ServiceProfileView = {
     casesEnabled: boolean;
     cancelEnabled: boolean;
     rescheduleEnabled: boolean;
+    measureQuotesEnabled: boolean;
     timeZone: string;
     labels: Record<CaseStage, string>;
 };

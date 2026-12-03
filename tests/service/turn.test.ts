@@ -29,6 +29,7 @@ function profile(overrides: Partial<ServiceProfileView> = {}): ServiceProfileVie
         casesEnabled: true,
         cancelEnabled: false,
         rescheduleEnabled: false,
+        measureQuotesEnabled: false,
         timeZone: "America/Cuiaba",
         labels: CASE_STAGE_LABELS,
         ...overrides,
@@ -89,6 +90,8 @@ function ports(opts: {
                 leads.push({ channel, thread, ...lead });
                 return { ok: true, code: "ok" };
             },
+            listQuoteRates: async () => [],
+            priceQuote: async () => ({ ok: false, code: "flag_off" }),
         },
         wallet: {
             begin: async () => {

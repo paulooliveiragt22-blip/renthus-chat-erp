@@ -12,6 +12,7 @@ export type ServiceSnapshot = {
     casesEnabled: boolean;
     cancelEnabled: boolean;
     rescheduleEnabled: boolean;
+    measureQuotesEnabled: boolean;
     siteChatKey: string | null;
     siteChatReplies: string[];
     siteContacts: { name: string; phone: string; interest: string; at: string }[];
@@ -25,6 +26,7 @@ const EMPTY_DELIVERY: ServiceSnapshot = {
     casesEnabled: false,
     cancelEnabled: false,
     rescheduleEnabled: false,
+    measureQuotesEnabled: false,
     siteChatKey: null,
     siteChatReplies: [],
     siteContacts: [],
@@ -79,6 +81,7 @@ function mapSnapshot(raw: object): ServiceSnapshot {
         casesEnabled: data.cases_enabled === true,
         cancelEnabled: data.whatsapp_cancel_enabled === true,
         rescheduleEnabled: data.whatsapp_reschedule_enabled === true,
+        measureQuotesEnabled: data.measure_quotes_enabled === true,
         siteChatKey: typeof data.site_chat_key === "string" ? data.site_chat_key : null,
         siteChatReplies: siteChatReplies(data.site_chat_replies),
         siteContacts,

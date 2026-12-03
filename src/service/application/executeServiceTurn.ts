@@ -29,6 +29,7 @@ import {
 import { serviceButton } from "@/src/service/domain/serviceButton";
 import { sanitizeModelError } from "@/src/service/domain/modelError";
 import { toServiceModelMessages } from "@/src/service/domain/modelMessages";
+import { parseMeasureText, speakMeasureQuote } from "@/src/service/domain/measureQuote";
 import { toolsForTurn } from "@/src/service/domain/serviceTools";
 import {
     appointmentIdInput,
@@ -37,6 +38,7 @@ import {
     proposeSlotInput,
     rescheduleInput,
     saveTrialLeadInput,
+    priceQuoteInput,
     saveVisitorInput,
 } from "@/src/service/domain/toolInput";
 import { normalizeFiscalDocument } from "@/lib/billing/brazilianFiscalDocument";
@@ -584,6 +586,51 @@ async function executeTool(
             guidance: "Pedido gravado. Diga que a equipe vai criar o teste e chamar. Não peça mais dados.",
         };
     }
+    if (name === "list_quote_rates") {
+        const rows = await ports.data.listQuoteRates(companyId);
+        return {
+            ok: true,
+            code: "ok",
+            rows: rows.filter((row) => row.active).map((row) => ({
+                id: row.id,
+                name: row.name,
+                unit: row.unit,
+                priced: row.unit === "m2" && row.priceCents != null,
+            })),
+        };
+    }
+    if (name === "price_quote") {
+        const parsed = priceQuoteInput.safeParse(raw);
+        if (!parsed.success) return { ok: false, code: "rate_invalid" };
+        const measure = parseMeasureText(parsed.data.measures);
+        if (!measure.ok) {
+            return {
+                ok: false,
+                code: measure.code,
+                guidance: measure.code === "need_unit"
+                    ? "Peça a unidade: m, cm ou mm. Não chute."
+                    : "Peça um retângulo só, largura x altura, com unidade. Vários panos vão para uma pessoa.",
+            };
+        }
+        const key = `mq:${threadId}:${parsed.data.rate_id}:${measure.widthMm}:${measure.heightMm}`;
+        const priced = await ports.data.priceQuote(
+            companyId,
+            parsed.data.rate_id,
+            measure.widthMm,
+            measure.heightMm,
+            key
+        );
+        if (!priced.ok) {
+            return { ok: false, code: priced.code, guidance: quoteGuidance(priced.code) };
+        }
+        return {
+            ok: true,
+            code: "ok",
+            speak: speakMeasureQuote(priced),
+            pdf_status: priced.pdfStatus,
+            guidance: "Copie speak. Não recalcule. Não diga que enviou PDF.",
+        };
+    }
     if (name === "request_human") {
         writes.humanRequested = true;
         if (input.messagingChannel !== "site") {
@@ -592,4 +639,11 @@ async function executeTool(
         return { ok: true, code: "ok" };
     }
     return { ok: true, code: "ok" };
+}
+
+function quoteGuidance(code: string): string {
+    if (code === "human_only" || code === "no_rate") {
+        return "Não fale preço. Peça foto ou projeto e chame request_human.";
+    }
+    return "Não fale preço. Chame request_human.";
 }
