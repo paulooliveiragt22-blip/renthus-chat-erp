@@ -10,6 +10,21 @@ export const SITE_CHAT_COOKIE = "zampell_site_chat";
 
 export const SITE_CHAT_PAGE_ORIGIN = "https://www.zampell.com.br";
 
+const SITE_CHAT_ORIGINS = new Set([
+    "https://www.zampell.com.br",
+    "https://zampell.com.br",
+    "https://app.zampell.com.br",
+    "https://master7ac.com.br",
+    "https://www.master7ac.com.br",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]);
+
+export function allowedSiteChatOrigin(origin: string | null): string | null {
+    if (!origin) return null;
+    return SITE_CHAT_ORIGINS.has(origin) ? origin : null;
+}
+
 export function siteChatPageUrl(key: string): string {
     return `${SITE_CHAT_PAGE_ORIGIN}/chat/${key}`;
 }

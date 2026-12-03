@@ -4,7 +4,7 @@ import { cardsFrom, linksFrom } from "../../src/service/adapters/site/siteChatRp
 import { priorTurnsFromRows } from "../../src/service/adapters/whatsapp/priorTurns";
 import { sanitizeModelError } from "../../src/service/domain/modelError";
 import { toServiceModelMessages } from "../../src/service/domain/modelMessages";
-import { siteChatPageUrl } from "../../src/service/domain/siteChat";
+import { allowedSiteChatOrigin, siteChatPageUrl } from "../../src/service/domain/siteChat";
 import { siteChatPostSchema } from "../../src/service/http/schemas";
 
 describe("chat do site", () => {
@@ -24,6 +24,9 @@ describe("chat do site", () => {
         assert.equal(siteChatPostSchema.safeParse({ text: "oi", companyId: "x" }).success, false);
         assert.equal(siteChatPostSchema.safeParse({ text: "oi", key: "0113a3fe-e224-49ff-81c6-f8b9df556267" }).success, true);
         assert.equal(siteChatPageUrl("0113a3fe-e224-49ff-81c6-f8b9df556267"), "https://www.zampell.com.br/chat/0113a3fe-e224-49ff-81c6-f8b9df556267");
+        assert.equal(siteChatPostSchema.safeParse({ text: "oi", sessionId: "0113a3fe-e224-49ff-81c6-f8b9df556267" }).success, true);
+        assert.equal(allowedSiteChatOrigin("https://www.master7ac.com.br"), "https://www.master7ac.com.br");
+        assert.equal(allowedSiteChatOrigin("https://exemplo.com"), null);
     });
 
     it("o WhatsApp lembra as últimas falas e esconde a mensagem atual", () => {

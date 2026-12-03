@@ -60,6 +60,7 @@ export const siteChatPostSchema = z
         reset: z.boolean().optional(),
         key: z.string().uuid().optional(),
         offeringId: z.string().uuid().optional(),
+        sessionId: z.string().uuid().optional(),
     })
     .strict();
 
