@@ -91,6 +91,13 @@ describe("formulário de orçamento no chat do site", () => {
         if (lona?.kind === "ask-has") assert.match(lona.offering.name, /COM/u);
         assert.equal(siteQuoteForm("Quero orçar móveis planejados.", offerings)?.kind, "ask-contact");
         assert.match(asked.reply, new RegExp(SITE_QUOTE_HAS, "u"));
+        const revestimento = siteQuoteForm("Quero orçar revestimento em ACM.", offerings);
+        assert.equal(revestimento?.kind, "ask-has");
+        if (revestimento?.kind === "ask-has") assert.equal(revestimento.form.offeringId, FACHADA);
+        const modelAsked = siteQuoteForm("sim", offerings, null, [
+            { role: "assistant", text: "Para a fachada em ACM, você já tem as medidas ou um projeto?" },
+        ]);
+        assert.equal(modelAsked?.kind, "ask-which");
     });
 
     it("não chama o modelo e devolve o formulário", async () => {
