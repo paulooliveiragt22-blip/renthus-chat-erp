@@ -358,21 +358,39 @@ async function quoteOnSite(
 }
 
 function contactInterest(prior: readonly { role: "user" | "assistant"; text: string }[]): string {
-    for (let index = prior.length - 1; index >= 0; index -= 1) {
-        const turn = prior[index];
-        if (!turn || turn.role !== "assistant" || !turn.text.includes(SITE_CONTACT_ASK)) continue;
-        const handoffAt = turn.text.indexOf(SITE_QUOTE_HANDOFF);
-        if (handoffAt > 0) {
-            const name = turn.text.slice(0, handoffAt).replace(/[.\s]+$/u, "").trim();
-            if (name.length >= 2) return name.slice(0, 80);
-        }
-        if (turn.text.includes(SITE_QUOTE_SPECIALIST)) {
-            const name = turn.text.split(":")[0]?.trim() ?? "";
-            if (name.length >= 2 && !name.includes("\n")) return name.slice(0, 80);
-        }
-        return SITE_SUPPORT_INTEREST;
+    for (const turn of prior) {
+        if (turn.role !== "user") continue;
+        const text = turn.text.trim();
+        if (!isVisitorInterest(text)) continue;
+        return text.slice(0, 80);
     }
     return SITE_SUPPORT_INTEREST;
+}
+
+function isVisitorInterest(text: string): boolean {
+    if (text.length < 2 || text.length > 500) return false;
+    const folded = text
+        .normalize("NFD")
+        .replace(/\p{M}/gu, "")
+        .toLowerCase()
+        .replace(/\s+/gu, " ")
+        .trim();
+    if (
+        folded === "sim"
+        || folded === "s"
+        || folded === "nao"
+        || folded === "n"
+        || folded === "tenho"
+        || folded === "ja tenho"
+        || folded === "medidas"
+        || folded === "medida"
+        || folded === "projeto"
+    ) {
+        return false;
+    }
+    if (/^\d/u.test(text.trim())) return false;
+    if (/\+55\d{10,11}/u.test(text.replace(/\s/gu, ""))) return false;
+    return true;
 }
 
 function handoffLine(input: ServiceTurnInput): string {
