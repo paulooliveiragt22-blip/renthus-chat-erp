@@ -47,7 +47,8 @@ export function buildServicePrompt(
             ? [
                 "Este chat usa a mesma lista de ofertas do WhatsApp. Não ofereça horário nem card.",
                 "Chame list_offerings para produto, serviço e orçamento.",
-                "Oferta em m²: peça largura e altura com unidade. Sem esses dois números, não chame request_human.",
+                "Oferta em m²: o sistema pergunta se já tem medidas ou projeto. Não peça largura e altura antes disso e não chame request_human nessa oferta.",
+                "Depois do total, o sistema chama o especialista. Não invente desconto nem condição.",
                 "Oferta sob consulta: peça foto ou projeto e chame request_human.",
                 "Se a fala corresponder a uma dúvida cadastrada, responda com essa resposta.",
                 "Quando a pessoa já deu nome e WhatsApp, chame save_visitor. Não invente telefone.",

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { executeServiceTurn } from "../../src/service/application/executeServiceTurn";
 import { formFrom } from "../../src/service/adapters/site/siteChatRpc";
-import { siteQuoteForm } from "../../src/service/domain/siteQuoteForm";
+import { SITE_QUOTE_HAS, SITE_QUOTE_MEASURE, SITE_QUOTE_SPECIALIST, SITE_QUOTE_WHICH, siteQuoteForm } from "../../src/service/domain/siteQuoteForm";
 import { CASE_STAGE_LABELS, type ServiceOfferingView, type ServiceProfileView } from "../../src/service/domain/types";
 import type { ServiceTurnPorts } from "../../src/service/ports/serviceTurnPorts";
 
@@ -69,18 +69,28 @@ const profile: ServiceProfileView = {
 };
 
 describe("formulário de orçamento no chat do site", () => {
-    it("abre medida na fachada e contato no móvel", () => {
-        const measure = siteQuoteForm("Quero orçar uma fachada em ACM.", offerings);
-        assert.equal(measure?.kind, "ask-measure");
-        if (measure?.kind === "ask-measure") assert.equal(measure.form.offeringId, FACHADA);
-        const human = siteQuoteForm("Quero orçar móveis planejados.", offerings);
-        assert.equal(human?.kind, "ask-contact");
-        const sized = siteQuoteForm("5 m x 2 m", offerings, FACHADA);
+    it("pergunta se já tem medidas ou projeto antes da conta", () => {
+        const asked = siteQuoteForm("Quero orçar uma fachada em ACM.", offerings);
+        assert.equal(asked?.kind, "ask-has");
+        if (asked?.kind !== "ask-has") return;
+        assert.equal(asked.form.offeringId, FACHADA);
+        const prior = [{ role: "assistant" as const, text: asked.reply }];
+        assert.equal(siteQuoteForm("Não", offerings, FACHADA, prior)?.kind, "ask-contact");
+        assert.equal(siteQuoteForm("Sim", offerings, FACHADA, prior)?.kind, "ask-which");
+        const which = [{ role: "assistant" as const, text: `Fachada em ACM. ${SITE_QUOTE_WHICH}` }];
+        assert.equal(siteQuoteForm("Projeto", offerings, FACHADA, which)?.kind, "ask-contact");
+        const measures = siteQuoteForm("Medidas", offerings, FACHADA, which);
+        assert.equal(measures?.kind, "ask-measure");
+        const sized = siteQuoteForm("5 m x 2 m", offerings, FACHADA, [
+            { role: "assistant", text: `Fachada em ACM. ${SITE_QUOTE_MEASURE}` },
+        ]);
         assert.equal(sized?.kind, "price");
         if (sized?.kind === "price") assert.equal(sized.widthMm, 5000);
         const lona = siteQuoteForm("quero a lona com estrutura", offerings);
-        assert.equal(lona?.kind, "ask-measure");
-        if (lona?.kind === "ask-measure") assert.match(lona.offering.name, /COM/u);
+        assert.equal(lona?.kind, "ask-has");
+        if (lona?.kind === "ask-has") assert.match(lona.offering.name, /COM/u);
+        assert.equal(siteQuoteForm("Quero orçar móveis planejados.", offerings)?.kind, "ask-contact");
+        assert.match(asked.reply, new RegExp(SITE_QUOTE_HAS, "u"));
     });
 
     it("não chama o modelo e devolve o formulário", async () => {
@@ -137,14 +147,23 @@ describe("formulário de orçamento no chat do site", () => {
             messagingChannel: "site" as const,
         };
         await executeServiceTurn({ ...base, text: "Quero orçar uma fachada em ACM." }, ports);
-        assert.equal(forms[0], "measure");
-        assert.match(texts[0] ?? "", /largura e a altura/u);
-        await executeServiceTurn({ ...base, text: "5 m x 2 m", offeringId: FACHADA, messageId: "44444444-4444-4444-8444-444444444444" }, ports);
+        assert.equal(forms[0], "choice");
+        assert.match(texts[0] ?? "", new RegExp(SITE_QUOTE_HAS, "u"));
+        await executeServiceTurn({
+            ...base,
+            text: "5 m x 2 m",
+            offeringId: FACHADA,
+            messageId: "44444444-4444-4444-8444-444444444444",
+            priorTurns: [{ role: "assistant", text: `Fachada em ACM. ${SITE_QUOTE_MEASURE}` }],
+        }, ports);
         assert.equal(quoted, `${FACHADA}:5000x2000`);
         assert.match(texts.at(-1) ?? "", /total/u);
+        assert.match(texts.at(-1) ?? "", new RegExp(SITE_QUOTE_SPECIALIST, "u"));
+        assert.equal(forms.at(-1), "contact");
         await executeServiceTurn({ ...base, text: "Quero móveis planejados.", messageId: "55555555-5555-4555-8555-555555555555" }, ports);
         assert.equal(forms.at(-1), "contact");
         assert.equal(formFrom([{ kind: "form", form: "measure", offeringId: FACHADA, offeringName: "Fachada em ACM" }])?.kind, "measure");
         assert.equal(formFrom([{ kind: "form", form: "contact" }])?.kind, "contact");
+        assert.equal(formFrom([{ kind: "form", form: "choice", step: "has", offeringId: FACHADA, offeringName: "Fachada em ACM" }])?.kind, "choice");
     });
 });

@@ -32,7 +32,7 @@ import { serviceButton } from "@/src/service/domain/serviceButton";
 import { sanitizeModelError } from "@/src/service/domain/modelError";
 import { toServiceModelMessages } from "@/src/service/domain/modelMessages";
 import { parseMeasureText, speakMeasureQuote } from "@/src/service/domain/measureQuote";
-import { siteQuoteForm } from "@/src/service/domain/siteQuoteForm";
+import { SITE_QUOTE_HANDOFF, SITE_QUOTE_SPECIALIST, siteQuoteForm } from "@/src/service/domain/siteQuoteForm";
 import type { SiteChatForm } from "@/src/service/domain/siteChat";
 import { toolsForTurn } from "@/src/service/domain/serviceTools";
 import {
@@ -194,7 +194,7 @@ export async function executeServiceTurn(
         if (support) {
             await ports.wallet.release(input.companyId, input.messageId);
             if (support.kind === "save") {
-                await saveSiteSupport(ports, input, offerLinks, support.name, support.phone);
+                await saveSiteSupport(ports, input, offerLinks, support.name, support.phone, contactInterest(input.priorTurns ?? []));
                 await finish(SITE_CONTACT_SAVED);
                 for (const link of offerLinks) {
                     await ports.reply.cta(link.name, link.label, link.url);
@@ -298,21 +298,22 @@ async function saveSiteSupport(
     input: ServiceTurnInput,
     offerLinks: { name: string; label: string; url: string }[],
     name: string,
-    phone: string
+    phone: string,
+    interest = SITE_SUPPORT_INTEREST
 ): Promise<boolean> {
     const saved = await ports.data.saveSiteContact(
         input.companyId,
         input.threadId,
         name,
         phone,
-        SITE_SUPPORT_INTEREST
+        interest
     );
     if (!saved.ok || !input.humanHref) return saved.ok;
     if (!offerLinks.some((item) => item.label === "Chamar no WhatsApp")) {
         offerLinks.push({
             name: SITE_SUPPORT_INTEREST,
             label: "Chamar no WhatsApp",
-            url: storeWhatsappHref(input.humanHref, SITE_SUPPORT_INTEREST, name),
+            url: storeWhatsappHref(input.humanHref, interest, name),
         });
     }
     return true;
@@ -329,10 +330,11 @@ async function quoteOnSite(
         console.warn("[service] offerings", error instanceof Error ? error.message : "failed");
         return null;
     }
-    const decision = siteQuoteForm(input.text, rows, input.offeringId);
+    const decision = siteQuoteForm(input.text, rows, input.offeringId, input.priorTurns ?? []);
     if (!decision) return null;
-    if (decision.kind === "ask-measure") return { reply: `${decision.form.offeringName}. Informe a largura e a altura.`, form: decision.form };
-    if (decision.kind === "ask-contact") return { reply: decision.reply, form: decision.form };
+    if (decision.kind === "ask-has" || decision.kind === "ask-which" || decision.kind === "ask-measure" || decision.kind === "ask-contact") {
+        return { reply: decision.reply, form: decision.form };
+    }
     const priced = await ports.data.priceQuote(
         input.companyId,
         decision.offering.id,
@@ -343,13 +345,34 @@ async function quoteOnSite(
     if (!priced.ok) {
         if (priced.code === "human_only" || priced.code === "no_rate") {
             return {
-                reply: `${displayLabel(decision.offering.name)} fica com a equipe. ${SITE_CONTACT_ASK}`,
+                reply: `${displayLabel(decision.offering.name)}. ${SITE_QUOTE_HANDOFF} ${SITE_CONTACT_ASK}`,
                 form: { kind: "contact" },
             };
         }
         return { reply: "Não consegui calcular essa medida. Confira a largura e a altura.", form: null };
     }
-    return { reply: speakMeasureQuote(priced), form: null };
+    return {
+        reply: `${speakMeasureQuote(priced)}\n\n${SITE_QUOTE_SPECIALIST} ${SITE_CONTACT_ASK}`,
+        form: { kind: "contact" },
+    };
+}
+
+function contactInterest(prior: readonly { role: "user" | "assistant"; text: string }[]): string {
+    for (let index = prior.length - 1; index >= 0; index -= 1) {
+        const turn = prior[index];
+        if (!turn || turn.role !== "assistant" || !turn.text.includes(SITE_CONTACT_ASK)) continue;
+        const handoffAt = turn.text.indexOf(SITE_QUOTE_HANDOFF);
+        if (handoffAt > 0) {
+            const name = turn.text.slice(0, handoffAt).replace(/[.\s]+$/u, "").trim();
+            if (name.length >= 2) return name.slice(0, 80);
+        }
+        if (turn.text.includes(SITE_QUOTE_SPECIALIST)) {
+            const name = turn.text.split(":")[0]?.trim() ?? "";
+            if (name.length >= 2 && !name.includes("\n")) return name.slice(0, 80);
+        }
+        return SITE_SUPPORT_INTEREST;
+    }
+    return SITE_SUPPORT_INTEREST;
 }
 
 function handoffLine(input: ServiceTurnInput): string {

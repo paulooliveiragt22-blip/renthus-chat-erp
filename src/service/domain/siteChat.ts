@@ -64,7 +64,8 @@ export type SiteChatLink = {
 
 export type SiteChatForm =
     | { kind: "measure"; offeringId: string; offeringName: string }
-    | { kind: "contact" };
+    | { kind: "contact" }
+    | { kind: "choice"; step: "has" | "which"; offeringId: string; offeringName: string };
 
 export type SiteChatPriorTurn = {
     role: SiteChatRole;

@@ -24,6 +24,9 @@ export type SiteChatMessage = {
 
 function formPayload(form: SiteChatForm): Record<string, string> {
     if (form.kind === "contact") return { kind: "form", form: "contact" };
+    if (form.kind === "choice") {
+        return { kind: "form", form: "choice", step: form.step, offeringId: form.offeringId, offeringName: form.offeringName };
+    }
     return { kind: "form", form: "measure", offeringId: form.offeringId, offeringName: form.offeringName };
 }
 
@@ -33,6 +36,21 @@ export function formFrom(raw: unknown): SiteChatForm | null {
         const row = asRecord(item);
         if (!row || row.kind !== "form") continue;
         if (row.form === "contact") return { kind: "contact" };
+        if (
+            row.form === "choice"
+            && (row.step === "has" || row.step === "which")
+            && typeof row.offeringId === "string"
+            && /^[0-9a-f-]{36}$/iu.test(row.offeringId)
+            && typeof row.offeringName === "string"
+            && row.offeringName.trim().length > 0
+        ) {
+            return {
+                kind: "choice",
+                step: row.step,
+                offeringId: row.offeringId,
+                offeringName: row.offeringName.trim().slice(0, 80),
+            };
+        }
         if (
             row.form === "measure"
             && typeof row.offeringId === "string"
