@@ -25,6 +25,12 @@ export function allowedSiteChatOrigin(origin: string | null): string | null {
     return SITE_CHAT_ORIGINS.has(origin) ? origin : null;
 }
 
+/** Origem da lista, ou GET same-origin do widget da Zampell (sem header Origin). */
+export function siteChatRequestAllowed(origin: string | null, fetchSite: string | null): boolean {
+    if (origin) return allowedSiteChatOrigin(origin) !== null;
+    return fetchSite === "same-origin";
+}
+
 export function siteChatPageUrl(key: string): string {
     return `${SITE_CHAT_PAGE_ORIGIN}/chat/${key}`;
 }

@@ -18,6 +18,7 @@ import {
     SITE_CHAT_IP_WINDOW_MS,
     SITE_CHAT_MESSAGE_CAP,
     allowedSiteChatOrigin,
+    siteChatRequestAllowed,
 } from "@/src/service/domain/siteChat";
 import { siteChatPostSchema } from "@/src/service/http/schemas";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -44,7 +45,7 @@ function requestOrigin(req: Request): string | null {
 
 function rejectForeignOrigin(req: Request): NextResponse | null {
     const raw = req.headers.get("origin");
-    if (!raw || allowedSiteChatOrigin(raw)) return null;
+    if (siteChatRequestAllowed(raw, req.headers.get("sec-fetch-site"))) return null;
     return NextResponse.json({ error: "origin" }, { status: 403 });
 }
 
@@ -53,7 +54,7 @@ function withCors(response: NextResponse, origin: string | null): NextResponse {
     response.headers.set("Access-Control-Allow-Origin", origin);
     response.headers.set("Vary", "Origin");
     response.headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-    response.headers.set("Access-Control-Allow-Headers", "Content-Type");
+    response.headers.set("Access-Control-Allow-Headers", "Content-Type, X-Site-Chat-Key, X-Site-Chat-Session");
     response.headers.set("Access-Control-Max-Age", "86400");
     return response;
 }
@@ -98,12 +99,11 @@ export async function GET(req: Request) {
         remaining: SITE_CHAT_MESSAGE_CAP,
     });
     if (limited) return withCors(limited, origin);
-    const url = new URL(req.url);
-    const key = requestedKey(url.searchParams.get("key"));
+    const key = requestedKey(req.headers.get("x-site-chat-key"));
     if (!key.ok) {
         return withCors(NextResponse.json({ error: "not_found" }, { status: 404 }), origin);
     }
-    const sessionParam = requestedKey(url.searchParams.get("session"));
+    const sessionParam = requestedKey(req.headers.get("x-site-chat-session"));
     if (!sessionParam.ok) {
         return withCors(NextResponse.json({ error: "not_found" }, { status: 404 }), origin);
     }
