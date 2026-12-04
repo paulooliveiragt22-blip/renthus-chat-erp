@@ -56,7 +56,13 @@ export function matchQuoteOffering(
         const words = fold(row.name).split(/[^a-z0-9]+/u).filter((word) => word.length > 3).slice(0, 2);
         return words.length > 0 && words.every((word) => hay.includes(word) || hay.includes(`${word}s`));
     });
-    return loose.length === 1 ? loose[0]! : null;
+    if (loose.length === 1) return loose[0]!;
+    // Ex.: "revestimento em ACM" → única oferta com "acm" (fachada).
+    const byToken = quoted.filter((row) => {
+        const words = fold(row.name).split(/[^a-z0-9]+/u).filter((word) => word.length >= 3);
+        return words.some((word) => hay.includes(word) || hay.includes(`${word}s`));
+    });
+    return byToken.length === 1 ? byToken[0]! : null;
 }
 
 export function extractMeasure(raw: string): ParsedMeasure {
@@ -135,6 +141,12 @@ function quoteStep(text: string | null): "has" | "which" | "measure" | null {
     if (text.includes(SITE_QUOTE_HAS)) return "has";
     if (text.includes(SITE_QUOTE_WHICH)) return "which";
     if (text.includes(SITE_QUOTE_MEASURE)) return "measure";
+    const folded = fold(text);
+    if (/(?:ja|voce|vc)\s+tem.{0,40}medidas?.{0,20}projeto|medidas?.{0,20}(?:ou|e)\s+(?:o |um )?projeto/u.test(folded)) {
+        return "has";
+    }
+    if (/o que voce tem|projeto ou medidas|medidas ou projeto/u.test(folded)) return "which";
+    if (/informe a largura|largura e a altura|largura e altura/u.test(folded)) return "measure";
     return null;
 }
 
