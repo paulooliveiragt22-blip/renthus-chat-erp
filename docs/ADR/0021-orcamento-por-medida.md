@@ -10,3 +10,5 @@
 Não há interruptor separado. A ferramenta de orçamento aparece quando existe oferta ativa em `m2` ou `human`. A vitrine da Zampell, sem essas ofertas, permanece no prompt de planos. O PDF fica `awaiting_template` até o modelo visual existir. O arquivo não é gerado no pedido do chat.
 
 **Chat do site (2026-12-04):** oferta em m² não abre a medida direto. Pergunta se a pessoa já tem medidas ou projeto (Sim/Não). Não passa para a equipe e pede nome e WhatsApp. Sim pergunta se é projeto ou medidas. Projeto segue o mesmo atendimento. Medidas abrem largura e altura. Depois do total calculado no banco, o chat diz para conversar com o especialista para melhores condições e abre o mesmo atendimento. O botão abre o WhatsApp do cadastro da empresa.
+
+**Contatos do chat (2026-12-04):** ao gravar nome e WhatsApp, o interesse fica a oferta (ou a primeira fala do visitante). Se a sessão calculou m², o contato também guarda largura, altura e o total que o banco já calculou.
