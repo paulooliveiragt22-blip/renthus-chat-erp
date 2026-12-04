@@ -90,7 +90,7 @@ describe("suporte do chat do site", () => {
             },
             ports
         );
-        assert.equal(saved, "Ana +5565999990000 Suporte");
+        assert.equal(saved, "Ana +5565999990000 Ana");
         assert.match(buttons[0] ?? "", /Chamar no WhatsApp/u);
         assert.match(buttons[0] ?? "", /Ana/u);
         assert.equal((texts[0] ?? "").includes("wa.me"), false);

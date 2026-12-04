@@ -93,8 +93,9 @@ export function SiteChat({
         let cancelled = false;
         void (async () => {
             try {
-                const href = publicKey ? `/api/public/site-chat?key=${publicKey}` : "/api/public/site-chat";
-                const res = await fetch(href, { credentials: "include", cache: "no-store" });
+                const headers: Record<string, string> = {};
+                if (publicKey) headers["X-Site-Chat-Key"] = publicKey;
+                const res = await fetch("/api/public/site-chat", { credentials: "include", cache: "no-store", headers });
                 const json = (await res.json().catch(() => ({}))) as ChatPayload;
                 if (cancelled || startedRef.current) return;
                 if (typeof json.companyName === "string" && json.companyName.trim().length > 0) setName(json.companyName.trim());
