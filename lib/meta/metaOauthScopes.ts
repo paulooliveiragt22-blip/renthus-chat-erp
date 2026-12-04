@@ -85,8 +85,12 @@ export function evaluateGrantedMetaScopes(
               ? META_WHATSAPP_EMBEDDED_REQUIRED_SCOPES
               : META_WHATSAPP_REQUIRED_SCOPES;
     const missing = required.filter((s) => !have.has(s));
+    // Embedded Signup BISU: Meta pode listar escopos surplus em `debug_token.scopes`
+    // mesmo com Configuration só Cloud API (produto sem CTWA). Gate = permissões WA
+    // obrigatórias. Page/IG OAuth e paste WhatsApp continuam rejeitando forbidden.
+    const rejectForbidden = kind !== "whatsapp_embedded";
     return {
-        ok: forbidden.length === 0 && missing.length === 0,
+        ok: missing.length === 0 && (!rejectForbidden || forbidden.length === 0),
         granted: [...have].sort(),
         missing: [...missing],
         forbidden: [...forbidden],

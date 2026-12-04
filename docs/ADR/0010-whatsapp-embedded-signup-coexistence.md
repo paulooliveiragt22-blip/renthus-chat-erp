@@ -81,6 +81,8 @@ Após Coexistence, chamar `POST /{phone_number_id}/smb_app_data` (`sync_type` co
 
 `META_LOGIN_CONFIG_ID` continua só Page/IG. Embedded Signup usa `META_EMBEDDED_SIGNUP_CONFIG_ID` (server) + `NEXT_PUBLIC_META_APP_ID` (SDK). Permissões da Configuration: **somente** `whatsapp_business_management` + `whatsapp_business_messaging`. Token: BISU **sem expiração**.
 
+**Emenda (2026-12-03):** o gate `whatsapp_embedded` exige as duas permissões WA; **não** rejeita mais surplus em `debug_token.scopes` (ex. `ads_*`) quando a Configuration é só Cloud API. Motivo observado: Meta pode listar escopos extras no BISU mesmo sem produto CTWA na config; o reject impedia o `complete` e o canal não gravava. Page/IG (`messaging`) permanece com reject de ads/publish. Surplus → `console.warn` no assert.
+
 ### D7 — Webhook único da plataforma
 
 Callback continua `/api/whatsapp/incoming`. Além de `messages`, assinar no App:

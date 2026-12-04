@@ -61,4 +61,27 @@ describe("metaOauthScopes (S14)", () => {
         );
         assert.equal(both.ok, true);
     });
+
+    it("whatsapp_embedded: surplus ads não bloqueia se WA completo", () => {
+        const v = evaluateGrantedMetaScopes(
+            [
+                "whatsapp_business_messaging",
+                "whatsapp_business_management",
+                "ads_management",
+                "ads_read",
+            ],
+            "whatsapp_embedded"
+        );
+        assert.equal(v.ok, true);
+        assert.deepEqual(v.forbidden.sort(), ["ads_management", "ads_read"]);
+    });
+
+    it("messaging: ads continua bloqueando", () => {
+        const v = evaluateGrantedMetaScopes(
+            [...META_MESSAGING_OAUTH_SCOPE_LIST, "ads_management"],
+            "messaging"
+        );
+        assert.equal(v.ok, false);
+        assert.ok(v.forbidden.includes("ads_management"));
+    });
 });
