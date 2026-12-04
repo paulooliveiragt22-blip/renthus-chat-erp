@@ -41,7 +41,7 @@ export const saveTrialLeadInput = z.object({
 });
 
 export const priceQuoteInput = z.object({
-    rate_id: z.string().uuid(),
+    offering_id: z.string().uuid(),
     measures: z.string().trim().min(1).max(80),
 });
 

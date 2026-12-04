@@ -11,11 +11,13 @@ import { composeServiceReply, serviceFailureText } from "@/src/service/domain/co
 import { httpsOfferLink, offerLinkLabel } from "@/src/service/domain/offerLink";
 import {
     benefitLines,
+    displayLabel,
     looksLikeSales,
     normalizeVisitorPhone,
     visitorName,
     offeringPriceLabel,
     asksForPlanPage,
+    SITE_CONTACT_ASK,
     SITE_CONTACT_SAVED,
     SITE_PLAN_PAGE_HINT,
     siteSalesStep,
@@ -30,6 +32,8 @@ import { serviceButton } from "@/src/service/domain/serviceButton";
 import { sanitizeModelError } from "@/src/service/domain/modelError";
 import { toServiceModelMessages } from "@/src/service/domain/modelMessages";
 import { parseMeasureText, speakMeasureQuote } from "@/src/service/domain/measureQuote";
+import { siteQuoteForm } from "@/src/service/domain/siteQuoteForm";
+import type { SiteChatForm } from "@/src/service/domain/siteChat";
 import { toolsForTurn } from "@/src/service/domain/serviceTools";
 import {
     appointmentIdInput,
@@ -104,11 +108,13 @@ export async function executeServiceTurn(
     const offerLinks: { name: string; label: string; url: string }[] = [];
     const planBubbles: WhatsappPlanBubble[] = [];
     const sales: { rows: ServiceOfferingView[] | null; saved: boolean } = { rows: null, saved: false };
+    const quoteForm: { current: SiteChatForm | null } = { current: null };
     const button = input.messagingChannel === "site" ? null : serviceButton(input.text);
     let modelFailure: string | null = null;
 
     const finish = async (body: string | null, buttons?: { id: "svc_confirm_slot" | "svc_confirm_case"; title: string }[]) => {
         const trimmed = body?.trim() ?? "";
+        if (quoteForm.current) await ports.reply.form?.(quoteForm.current);
         if (trimmed) {
             if (buttons && buttons.length > 0) {
                 await ports.reply.buttons(trimmed, buttons);
@@ -171,6 +177,7 @@ export async function executeServiceTurn(
         if (asksForHuman(input.text)) {
             writes.humanRequested = true;
             if (input.messagingChannel === "site") {
+                quoteForm.current = { kind: "contact" };
                 await finish(SITE_SUPPORT_ASK_NAME);
                 return;
             }
@@ -194,7 +201,18 @@ export async function executeServiceTurn(
                 }
                 return;
             }
+            quoteForm.current = { kind: "contact" };
             await finish(support.kind === "ask_phone" ? SITE_SUPPORT_ASK_PHONE : SITE_SUPPORT_ASK_NAME);
+            return;
+        }
+    }
+
+    if (input.messagingChannel === "site" && profile.measureQuotesEnabled) {
+        const decided = await quoteOnSite(ports, input);
+        if (decided) {
+            await ports.wallet.release(input.companyId, input.messageId);
+            quoteForm.current = decided.form;
+            await finish(decided.reply);
             return;
         }
     }
@@ -218,11 +236,12 @@ export async function executeServiceTurn(
             ),
             maxSteps: MAX_STEPS,
             tools,
-            executeTool: (name, raw) => executeTool(name, raw, input, writes, toolsUsed, ports, offerLinks, sales),
+            executeTool: (name, raw) => executeTool(name, raw, input, writes, toolsUsed, ports, offerLinks, sales, quoteForm),
         });
         const drafted = withHandoff(composeServiceReply(modelResult.replyText, writes), writes, input);
         let reply = await salesReply(drafted, input, ports, offerLinks, sales, writes, planBubbles);
         if (input.messagingChannel === "site" && writes.humanRequested && !sales.saved) {
+            quoteForm.current = { kind: "contact" };
             const phone = normalizeVisitorPhone(input.text);
             const name = visitorName(input.text);
             if (name && phone) {
@@ -297,6 +316,40 @@ async function saveSiteSupport(
         });
     }
     return true;
+}
+
+async function quoteOnSite(
+    ports: ServiceTurnPorts,
+    input: ServiceTurnInput
+): Promise<{ reply: string; form: SiteChatForm | null } | null> {
+    let rows: ServiceOfferingView[] = [];
+    try {
+        rows = await ports.data.listOfferings(input.companyId);
+    } catch (error: unknown) {
+        console.warn("[service] offerings", error instanceof Error ? error.message : "failed");
+        return null;
+    }
+    const decision = siteQuoteForm(input.text, rows, input.offeringId);
+    if (!decision) return null;
+    if (decision.kind === "ask-measure") return { reply: `${decision.form.offeringName}. Informe a largura e a altura.`, form: decision.form };
+    if (decision.kind === "ask-contact") return { reply: decision.reply, form: decision.form };
+    const priced = await ports.data.priceQuote(
+        input.companyId,
+        decision.offering.id,
+        decision.widthMm,
+        decision.heightMm,
+        `mq:${input.threadId}:${decision.offering.id}:${decision.widthMm}:${decision.heightMm}`
+    );
+    if (!priced.ok) {
+        if (priced.code === "human_only" || priced.code === "no_rate") {
+            return {
+                reply: `${displayLabel(decision.offering.name)} fica com a equipe. ${SITE_CONTACT_ASK}`,
+                form: { kind: "contact" },
+            };
+        }
+        return { reply: "Não consegui calcular essa medida. Confira a largura e a altura.", form: null };
+    }
+    return { reply: speakMeasureQuote(priced), form: null };
 }
 
 function handoffLine(input: ServiceTurnInput): string {
@@ -416,7 +469,8 @@ async function executeTool(
     toolsUsed: ServiceToolName[],
     ports: ServiceTurnPorts,
     offerLinks: { name: string; label: string; url: string }[],
-    sales: { rows: ServiceOfferingView[] | null; saved: boolean }
+    sales: { rows: ServiceOfferingView[] | null; saved: boolean },
+    quoteForm: { current: SiteChatForm | null }
 ): Promise<unknown> {
     toolsUsed.push(name);
     const companyId = input.companyId;
@@ -440,6 +494,8 @@ async function executeTool(
                 description: row.description,
                 duration_min: row.durationMin,
                 price_label: offeringPriceLabel(row),
+                kind: row.kind,
+                quote_mode: row.quoteMode,
                 benefits: benefitLines(row.description),
                 has_link: httpsOfferLink(row.linkUrl) !== null,
             })),
@@ -586,24 +642,19 @@ async function executeTool(
             guidance: "Pedido gravado. Diga que a equipe vai criar o teste e chamar. Não peça mais dados.",
         };
     }
-    if (name === "list_quote_rates") {
-        const rows = await ports.data.listQuoteRates(companyId);
-        return {
-            ok: true,
-            code: "ok",
-            rows: rows.filter((row) => row.active).map((row) => ({
-                id: row.id,
-                name: row.name,
-                unit: row.unit,
-                priced: row.unit === "m2" && row.priceCents != null,
-            })),
-        };
-    }
     if (name === "price_quote") {
         const parsed = priceQuoteInput.safeParse(raw);
         if (!parsed.success) return { ok: false, code: "rate_invalid" };
         const measure = parseMeasureText(parsed.data.measures);
         if (!measure.ok) {
+            if (input.messagingChannel === "site") {
+                const named = sales.rows?.find((row) => row.id === parsed.data.offering_id);
+                quoteForm.current = {
+                    kind: "measure",
+                    offeringId: parsed.data.offering_id,
+                    offeringName: named ? named.name : "esta oferta",
+                };
+            }
             return {
                 ok: false,
                 code: measure.code,
@@ -612,15 +663,18 @@ async function executeTool(
                     : "Peça um retângulo só, largura x altura, com unidade. Vários panos vão para uma pessoa.",
             };
         }
-        const key = `mq:${threadId}:${parsed.data.rate_id}:${measure.widthMm}:${measure.heightMm}`;
+        const key = `mq:${threadId}:${parsed.data.offering_id}:${measure.widthMm}:${measure.heightMm}`;
         const priced = await ports.data.priceQuote(
             companyId,
-            parsed.data.rate_id,
+            parsed.data.offering_id,
             measure.widthMm,
             measure.heightMm,
             key
         );
         if (!priced.ok) {
+            if (input.messagingChannel === "site" && (priced.code === "human_only" || priced.code === "no_rate")) {
+                quoteForm.current = { kind: "contact" };
+            }
             return { ok: false, code: priced.code, guidance: quoteGuidance(priced.code) };
         }
         return {

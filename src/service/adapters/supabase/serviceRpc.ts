@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ServiceFaqView } from "@/src/service/domain/faq";
-import type { PricedQuote, QuoteCommand, QuoteRateView } from "@/src/service/domain/measureQuote";
+import type { PricedQuote, QuoteCommand } from "@/src/service/domain/measureQuote";
 import { isServicePreset } from "@/src/service/domain/preset";
 import {
     CASE_STAGE_LABELS,
@@ -216,18 +216,11 @@ export function createServiceDataPort(admin: SupabaseClient): ServiceDataPort {
                 })
             );
         },
-        async listQuoteRates(companyId) {
-            const raw = await callRpc(admin, "rpc_service_list_quote_rates", {
-                p_company_id: companyId,
-                p_active_only: true,
-            });
-            return mapRows(raw).flatMap(mapQuoteRate);
-        },
-        async priceQuote(companyId, rateId, widthMm, heightMm, idempotencyKey) {
+        async priceQuote(companyId, offeringId, widthMm, heightMm, idempotencyKey) {
             return mapQuote(
                 await callRpc(admin, "rpc_service_price_quote", {
                     p_company_id: companyId,
-                    p_rate_id: rateId,
+                    p_offering_id: offeringId,
                     p_width_mm: widthMm,
                     p_height_mm: heightMm,
                     p_idempotency_key: idempotencyKey,
@@ -258,6 +251,8 @@ function mapOffering(row: Record<string, unknown>): ServiceOfferingView[] {
             priceCents: typeof row.price_cents === "number" ? row.price_cents : null,
             linkUrl: typeof row.link_url === "string" ? row.link_url : null,
             linkLabel: typeof row.link_label === "string" ? row.link_label : null,
+            kind: row.kind === "produto" ? "produto" : "servico",
+            quoteMode: row.quote_mode === "m2" || row.quote_mode === "human" ? row.quote_mode : "none",
         },
     ];
 }
@@ -267,18 +262,6 @@ function mapAppointment(row: Record<string, unknown>): ServiceAppointmentView[] 
         return [];
     }
     return [{ id: row.id, offeringName: row.offering_name, startsAt: row.starts_at }];
-}
-
-function mapQuoteRate(row: Record<string, unknown>): QuoteRateView[] {
-    if (typeof row.id !== "string" || typeof row.name !== "string") return [];
-    if (row.unit !== "m2" && row.unit !== "human") return [];
-    return [{
-        id: row.id,
-        name: row.name,
-        unit: row.unit,
-        priceCents: typeof row.price_cents === "number" ? row.price_cents : null,
-        active: row.active === true,
-    }];
 }
 
 function mapQuote(raw: unknown): QuoteCommand {

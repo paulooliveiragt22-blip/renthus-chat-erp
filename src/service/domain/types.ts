@@ -60,7 +60,6 @@ export const SERVICE_TOOL_NAMES = [
     "request_human",
     "save_visitor",
     "save_trial_lead",
-    "list_quote_rates",
     "price_quote",
     "respond_to_customer",
 ] as const;
@@ -111,6 +110,8 @@ export type ServiceOfferingView = {
     priceCents: number | null;
     linkUrl: string | null;
     linkLabel: string | null;
+    kind: "produto" | "servico";
+    quoteMode: "none" | "m2" | "human";
 };
 
 export type ServiceAppointmentView = {

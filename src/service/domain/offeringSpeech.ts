@@ -30,6 +30,8 @@ export function displayLabel(name: string): string {
 }
 
 function pricePhrase(offering: ServiceOfferingView): string {
+    if (offering.quoteMode === "human") return "sob consulta, com foto ou projeto";
+    if (offering.quoteMode === "m2") return "orçamento por m², com largura e altura";
     if (offering.priceCents == null) return "sob consulta";
     if (isPlan(offering) && offering.name.endsWith(" anual")) {
         const perMonth = Math.round(offering.priceCents / 12);

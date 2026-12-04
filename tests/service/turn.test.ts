@@ -90,7 +90,6 @@ function ports(opts: {
                 leads.push({ channel, thread, ...lead });
                 return { ok: true, code: "ok" };
             },
-            listQuoteRates: async () => [],
             priceQuote: async () => ({ ok: false, code: "flag_off" }),
         },
         wallet: {
@@ -303,6 +302,8 @@ describe("turno de serviço", () => {
                 priceCents: 27900,
                 linkUrl: "https://zampell.com.br/essencial",
                 linkLabel: "Ver plano",
+                kind: "servico",
+                quoteMode: "none",
             },
         ];
         await executeServiceTurn({ ...base, text: "quero ver o plano" }, harness.bundle);
@@ -326,6 +327,8 @@ describe("turno de serviço", () => {
                 priceCents: 27900,
                 linkUrl: "https://zampell.com.br/signup",
                 linkLabel: "Ver plano",
+                kind: "servico",
+                quoteMode: "none",
             },
         ];
         await executeServiceTurn({ ...base, text: "como faço pra me cadastrar?" }, harness.bundle);

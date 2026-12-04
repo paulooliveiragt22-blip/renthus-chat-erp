@@ -41,16 +41,23 @@ export const upsertOfferingSchema = z
         name: z.string().trim().min(1).max(80),
         description: z.string().max(500).nullable().optional(),
         durationMin: z.number().int().min(15).max(240).nullable(),
-        priceCents: z.number().int().min(0).nullable(),
+        priceCents: z.number().int().min(0).max(100_000_000).nullable(),
         active: z.boolean().optional(),
         linkUrl: z.string().trim().max(500).nullable().optional(),
         linkLabel: offerLinkLabelSchema.nullable().optional(),
+        kind: z.enum(["produto", "servico"]),
+        quoteMode: z.enum(["none", "m2", "human"]),
     })
     .superRefine((value, ctx) => {
         const url = value.linkUrl?.trim() ?? "";
-        if (!url) return;
-        if (!url.startsWith("https://") || /\s/u.test(url)) {
+        if (url && (!url.startsWith("https://") || /\s/u.test(url))) {
             ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["linkUrl"] });
+        }
+        if (value.quoteMode === "human" && (value.priceCents != null || value.durationMin != null)) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["quoteMode"] });
+        }
+        if (value.quoteMode === "m2" && (value.priceCents == null || value.priceCents < 1 || value.durationMin != null)) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["priceCents"] });
         }
     });
 
@@ -63,29 +70,6 @@ export const siteChatPostSchema = z
         sessionId: z.string().uuid().optional(),
     })
     .strict();
-
-export const upsertQuoteRateSchema = z
-    .object({
-        id: z.string().uuid().nullable().optional(),
-        name: z.string().trim().min(1).max(80),
-        unit: z.enum(["m2", "human"]),
-        priceCents: z.number().int().positive().max(100_000_000).nullable(),
-        active: z.boolean().optional(),
-    })
-    .superRefine((value, ctx) => {
-        if (value.unit === "human" && value.priceCents != null) {
-            ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["priceCents"] });
-        }
-    });
-
-export const deleteQuoteRateSchema = z.object({
-    id: z.string().uuid(),
-});
-
-export const measureQuotesSchema = z.object({
-    action: z.literal("measure_quotes"),
-    enabled: z.boolean(),
-});
 
 export const siteChatRepliesSchema = z.object({
     action: z.literal("replies"),

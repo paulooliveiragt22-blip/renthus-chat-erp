@@ -1,10 +1,10 @@
 # ADR 0021 — Orçamento por medida no Office
 
-**Status:** aceito (2026-12-03).
-**Decisão do dono:** a tabela de preço é preenchida no painel Office, não no código. Com largura e altura de um retângulo e preço de m² cadastrado, o total sai na hora. O PDF segue o modelo que a empresa ainda vai enviar. Sem medida, ou em item marcado como humano (letra caixa, móvel planejado), não há número: pede foto ou projeto e chama uma pessoa.
+**Status:** aceito (2026-12-03). A medida passou para a oferta em 2026-12-04.
+**Decisão do dono:** cada oferta diz se é produto ou serviço e como se mede. Com largura e altura de um retângulo e preço de m² na oferta, o total sai na hora. O PDF segue o modelo que a empresa ainda vai enviar. Oferta sem medida usa o preço fechado. Oferta sob consulta não tem número: pede foto ou projeto e chama uma pessoa. A mesma lista vale no site e no WhatsApp.
 
 ## Decisão
 
-`service_quote_rates` guarda o item, a unidade (`m2` ou `human`) e o preço do m² em centavos. `fn_service_quote_amount_cents` é `IMMUTABLE` e é a única conta. `service_quotes` grava o total que a função devolveu, com `CHECK` contra essa função. O chat recebe o texto pronto e não recalcula.
+`service_offerings.kind` é `produto` ou `servico`. `quote_mode` é `none`, `m2` ou `human`. O preço do m² fica em `price_cents` quando o modo é `m2`. `fn_service_quote_amount_cents` é `IMMUTABLE` e é a única conta. `service_quotes.offering_id` grava o total que a função devolveu, com `CHECK` contra essa função. O chat recebe o texto pronto e não recalcula.
 
-O interruptor `measure_quotes_enabled` começa desligado. A vitrine da Zampell permanece no prompt de planos. O PDF fica `awaiting_template` até o modelo visual existir. O arquivo não é gerado no pedido do chat.
+Não há interruptor separado. A ferramenta de orçamento aparece quando existe oferta ativa em `m2` ou `human`. A vitrine da Zampell, sem essas ofertas, permanece no prompt de planos. O PDF fica `awaiting_template` até o modelo visual existir. O arquivo não é gerado no pedido do chat.
