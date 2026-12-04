@@ -154,10 +154,11 @@ export async function POST(req: Request) {
         sessionId,
         reset: parsed.data.reset === true,
         offeringId: parsed.data.offeringId,
+        whatsappPhone: profile.whatsappPhone,
     });
     if (result.kind === "ok") {
         return withSession(
-            { reply: result.reply, links: result.links, cards: result.cards, remaining: result.remaining },
+            { reply: result.reply, links: result.links, cards: result.cards, form: result.form, remaining: result.remaining },
             result.sessionId,
             origin
         );

@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
-import { QuoteRatesPanel } from "@/components/service/QuoteRatesPanel";
 import { ServiceFaqPanel } from "@/components/service/ServiceFaqPanel";
 import { SiteAudienceCard } from "@/components/service/SiteAudienceCard";
 import { useServiceSnapshot } from "@/components/service/useServiceSnapshot";
@@ -25,7 +24,6 @@ export default function AtendimentoPage() {
     const [contextText, setContextText] = useState("");
     const [cancelEnabled, setCancelEnabled] = useState(false);
     const [rescheduleEnabled, setRescheduleEnabled] = useState(false);
-    const [measureQuotes, setMeasureQuotes] = useState(false);
     const [replies, setReplies] = useState(["", "", ""]);
     const [message, setMessage] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
@@ -36,7 +34,6 @@ export default function AtendimentoPage() {
         setContextText(snapshot.contextText);
         setCancelEnabled(snapshot.cancelEnabled);
         setRescheduleEnabled(snapshot.rescheduleEnabled);
-        setMeasureQuotes(snapshot.measureQuotesEnabled);
         setReplies([
             snapshot.siteChatReplies[0] ?? "",
             snapshot.siteChatReplies[1] ?? "",
@@ -125,23 +122,6 @@ export default function AtendimentoPage() {
             </Button>
 
             <ServiceFaqPanel />
-
-            <div className="flex flex-col gap-4 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
-                <FlagRow
-                    label="Orçamento por m² no chat"
-                    checked={measureQuotes}
-                    disabled={saving}
-                    onCheckedChange={setMeasureQuotes}
-                />
-                <Button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => void post({ action: "measure_quotes", enabled: measureQuotes })}
-                >
-                    Salvar interruptor
-                </Button>
-                <QuoteRatesPanel />
-            </div>
 
             {snapshot.siteChatKey ? (
                 <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">

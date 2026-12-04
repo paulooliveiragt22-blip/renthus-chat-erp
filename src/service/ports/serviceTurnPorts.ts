@@ -1,4 +1,5 @@
-import type { QuoteCommand, QuoteRateView } from "@/src/service/domain/measureQuote";
+import type { QuoteCommand } from "@/src/service/domain/measureQuote";
+import type { SiteChatForm } from "@/src/service/domain/siteChat";
 import type { SitePlanCard } from "@/src/service/domain/offeringSpeech";
 import type { ServiceModelMessage } from "@/src/service/domain/modelMessages";
 import type { ServiceFaqView } from "@/src/service/domain/faq";
@@ -108,7 +109,6 @@ export type ServiceDataPort = {
         threadId: string,
         lead: TrialLeadInput
     ): Promise<ServiceCommandResult>;
-    listQuoteRates(companyId: string): Promise<QuoteRateView[]>;
     priceQuote(
         companyId: string,
         rateId: string,
@@ -161,6 +161,7 @@ export type ServiceReplyPort = {
     buttons(body: string, buttons: ServiceReplyButton[]): Promise<void>;
     cta(body: string, label: string, url: string): Promise<void>;
     planCards?(cards: SitePlanCard[]): Promise<void>;
+    form?(form: SiteChatForm): Promise<void>;
 };
 
 export type ServiceHandoverPort = {

@@ -15,6 +15,8 @@ const OFFERINGS: ServiceOfferingView[] = [
         priceCents: 27900,
         linkUrl: null,
         linkLabel: null,
+        kind: "servico",
+        quoteMode: "none",
     },
     {
         id: "2",
@@ -24,6 +26,8 @@ const OFFERINGS: ServiceOfferingView[] = [
         priceCents: 267840,
         linkUrl: null,
         linkLabel: null,
+        kind: "servico",
+        quoteMode: "none",
     },
     {
         id: "3",
@@ -33,6 +37,8 @@ const OFFERINGS: ServiceOfferingView[] = [
         priceCents: 15900,
         linkUrl: null,
         linkLabel: null,
+        kind: "servico",
+        quoteMode: "none",
     },
     {
         id: "4",
@@ -42,6 +48,8 @@ const OFFERINGS: ServiceOfferingView[] = [
         priceCents: null,
         linkUrl: null,
         linkLabel: null,
+        kind: "servico",
+        quoteMode: "none",
     },
 ];
 
@@ -69,6 +77,8 @@ describe("fala dos planos", () => {
                 priceCents: 5000,
                 linkUrl: null,
                 linkLabel: null,
+                kind: "servico",
+                quoteMode: "none",
             },
         ]);
         assert.match(speech, /Corte: R\$ 50,00 · 30 min/u);
@@ -129,7 +139,6 @@ describe("contato do chat do site", () => {
                         return { ok: true, code: "ok" };
                     },
                     saveTrialLead: async () => ({ ok: false, code: "flag_off" }),
-                    listQuoteRates: async () => [],
                     priceQuote: async () => ({ ok: false, code: "flag_off" }),
                 },
                 wallet: {
@@ -208,7 +217,7 @@ describe("contato do chat do site", () => {
     });
 
     it("anual depois de atendimento não reabre todos os planos", () => {
-        const rows = [
+        const rows: ServiceOfferingView[] = [
             ...OFFERINGS,
             {
                 id: "5",
@@ -218,6 +227,8 @@ describe("contato do chat do site", () => {
                 priceCents: 119880,
                 linkUrl: null,
                 linkLabel: null,
+                kind: "servico",
+                quoteMode: "none",
             },
         ];
         const step = siteSalesStep(
@@ -294,7 +305,7 @@ describe("contato do chat do site", () => {
     it("no WhatsApp cada plano abre o cadastro já escolhido", async () => {
         const texts: string[] = [];
         const ctas: string[] = [];
-        const offerings = [
+        const offerings: ServiceOfferingView[] = [
             { ...OFFERINGS[0]!, linkUrl: "https://app.zampell.com.br/signup?plano=essencial&periodo=month", linkLabel: "Ver oferta" },
             { ...OFFERINGS[1]!, linkUrl: "https://cadastro.exemplo/essencial-ano", linkLabel: "Ver oferta" },
             { ...OFFERINGS[2]!, linkUrl: "https://app.zampell.com.br/signup/office?periodo=month", linkLabel: "Ver plano" },
@@ -307,6 +318,8 @@ describe("contato do chat do site", () => {
                 priceCents: 119880,
                 linkUrl: "https://app.zampell.com.br/signup/office?periodo=year",
                 linkLabel: "Ver oferta",
+                kind: "servico",
+                quoteMode: "none",
             },
         ];
         await executeServiceTurn(
@@ -396,6 +409,8 @@ describe("contato do chat do site", () => {
                         priceCents: 5000,
                         linkUrl: null,
                         linkLabel: null,
+                        kind: "servico",
+                        quoteMode: "none",
                     },
                 ],
                 async () => "é cinquenta",
@@ -463,7 +478,6 @@ function salesPorts(
                 return { ok: true as const, code: "ok" as const };
             },
             saveTrialLead: async () => ({ ok: false as const, code: "flag_off" as const }),
-            listQuoteRates: async () => [],
             priceQuote: async () => ({ ok: false as const, code: "flag_off" as const }),
         },
         wallet: {

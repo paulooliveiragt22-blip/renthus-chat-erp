@@ -24,7 +24,7 @@ ao concluir cada item.
 | D4 | Carrinho | Só inbound do **cliente** + pipeline PRO (ou modal do inbox). Eco do celular **não** cria carrinho |
 | D5 | Sync 24h | `smb_app_data` history/contacts = espelho; sem `chatbot_queue` |
 | D6 | Config Meta | `META_EMBEDDED_SIGNUP_CONFIG_ID` ≠ `META_LOGIN_CONFIG_ID` (IG) |
-| D7 | Token | BISU sem expiração; AES; `debug_token` + `evaluateGrantedMetaScopes('whatsapp')` |
+| D7 | Token | BISU sem expiração; AES; `debug_token` + `whatsapp_embedded` (exige WA; surplus tipo `ads_*` no `scopes` **não** rejeita — Meta pode listar além da Configuration Cloud API; Page/IG OAuth segue estrito) |
 | D8 | Register | Só Cloud API puro; Coexistence **skip** `/{phone}/register` |
 | D9 | Billing Meta | Cliente paga conversa na Meta (Tech Provider). Sem credit line neste épico |
 | D10 | Fora | NLP do texto do lojista → pedido; Vault; coexistência → Cloud API reverse (impossível na Meta) |
@@ -106,7 +106,7 @@ src/domain/contracts/channels.ts            # criar se ainda não existir; senã
 | Arquivo | Responsabilidade |
 |---------|------------------|
 | `lib/channels/exchangeEmbeddedSignupCode.ts` | `GET/POST graph …/oauth/access_token` (code + app id/secret). Timeout `AbortController`. Nunca no client |
-| `lib/channels/debugWhatsappEmbeddedToken.ts` | `debug_token` + `evaluateGrantedMetaScopes('whatsapp')`; rejeita `META_FORBIDDEN_TOKEN_SCOPES` |
+| `lib/channels/debugWhatsappEmbeddedToken.ts` | `debug_token` + `evaluateGrantedMetaScopes('whatsapp_embedded')`; exige WA; surplus `META_FORBIDDEN_*` só warn |
 | `lib/channels/subscribeWabaToApp.ts` | `POST /{waba_id}/subscribed_apps` |
 | `lib/channels/resolveWabaPhoneNumberId.ts` | `GET /{waba_id}/phone_numbers` quando sessionInfo não trouxe phone |
 | `lib/channels/registerCloudApiPhone.ts` | `POST /{phone}/register` — **só** Cloud API puro |

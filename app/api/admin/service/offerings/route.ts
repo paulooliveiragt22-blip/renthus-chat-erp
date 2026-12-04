@@ -29,6 +29,8 @@ export async function POST(req: Request) {
         p_active: parsed.data.active ?? true,
         p_link_url: parsed.data.linkUrl?.trim() ? parsed.data.linkUrl.trim() : null,
         p_link_label: parsed.data.linkUrl?.trim() ? (parsed.data.linkLabel ?? "Ver oferta") : null,
+        p_kind: parsed.data.kind,
+        p_quote_mode: parsed.data.quoteMode,
     });
     return NextResponse.json(result.body, { status: result.status });
 }

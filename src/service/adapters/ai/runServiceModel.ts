@@ -143,7 +143,7 @@ function buildTools(input: ServiceModelRequest): Record<string, unknown> {
 function descriptionFor(name: ServiceToolName): string {
     switch (name) {
         case "list_offerings":
-            return "Lista as ofertas ativas. Copie speak com as quebras de linha. Não recalcule. price_label e benefits já estão prontos. has_link verdadeiro significa que o botão sai depois; não copie URL.";
+            return "Lista as ofertas ativas do site e do WhatsApp. Copie speak. quote_mode m2 pede medida e price_quote. quote_mode human não tem número. price_label não traz o preço do m².";
         case "save_visitor":
             return "Grava nome, WhatsApp e plano de quem pediu no chat do site. O botão do WhatsApp sai depois. Não chame sem os dois dados.";
         case "save_trial_lead":
@@ -162,10 +162,8 @@ function descriptionFor(name: ServiceToolName): string {
             return "Lista cards abertos ou em andamento deste telefone.";
         case "propose_case":
             return "Oferece abrir um card. Não abre o card.";
-        case "list_quote_rates":
-            return "Lista os itens de orçamento. priced falso significa sem preço. Não invente valor e não multiplique.";
         case "price_quote":
-            return "Calcula um retângulo. measures é o texto da pessoa, com unidade. Copie speak. Não recalcule. Não diga que enviou PDF.";
+            return "Calcula um retângulo de uma oferta quote_mode m2. offering_id veio de list_offerings. measures é o texto da pessoa, com unidade. Copie speak. Não recalcule.";
         case "request_human":
             return "Chama uma pessoa da empresa.";
         case "respond_to_customer":

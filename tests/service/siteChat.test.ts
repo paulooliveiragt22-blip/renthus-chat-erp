@@ -4,7 +4,7 @@ import { cardsFrom, linksFrom } from "../../src/service/adapters/site/siteChatRp
 import { priorTurnsFromRows } from "../../src/service/adapters/whatsapp/priorTurns";
 import { sanitizeModelError } from "../../src/service/domain/modelError";
 import { toServiceModelMessages } from "../../src/service/domain/modelMessages";
-import { allowedSiteChatOrigin, siteChatPageUrl } from "../../src/service/domain/siteChat";
+import { allowedSiteChatOrigin, companyWhatsappHref, siteChatPageUrl } from "../../src/service/domain/siteChat";
 import { siteChatPostSchema } from "../../src/service/http/schemas";
 
 describe("chat do site", () => {
@@ -27,6 +27,10 @@ describe("chat do site", () => {
         assert.equal(siteChatPostSchema.safeParse({ text: "oi", sessionId: "0113a3fe-e224-49ff-81c6-f8b9df556267" }).success, true);
         assert.equal(allowedSiteChatOrigin("https://www.master7ac.com.br"), "https://www.master7ac.com.br");
         assert.equal(allowedSiteChatOrigin("https://exemplo.com"), null);
+        assert.equal(companyWhatsappHref("5566992771743"), "https://wa.me/5566992771743");
+        assert.equal(companyWhatsappHref("+55 (66) 99277-1743"), "https://wa.me/5566992771743");
+        assert.equal(companyWhatsappHref("66992771743"), null);
+        assert.equal(companyWhatsappHref(null), null);
     });
 
     it("o WhatsApp lembra as últimas falas e esconde a mensagem atual", () => {

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { httpsOfferLink, offerLinkLabel } from "@/src/service/domain/offerLink";
 import type { SitePlanCard, SitePlanOption } from "@/src/service/domain/offeringSpeech";
-import { siteChatReplies, type SiteChatLink, type SiteChatPriorTurn, type SiteChatRole } from "@/src/service/domain/siteChat";
+import { siteChatReplies, type SiteChatForm, type SiteChatLink, type SiteChatPriorTurn, type SiteChatRole } from "@/src/service/domain/siteChat";
 
 export type SiteChatBegin =
     | {
@@ -19,7 +19,32 @@ export type SiteChatMessage = {
     body: string;
     links: SiteChatLink[];
     cards: SitePlanCard[];
+    form: SiteChatForm | null;
 };
+
+function formPayload(form: SiteChatForm): Record<string, string> {
+    if (form.kind === "contact") return { kind: "form", form: "contact" };
+    return { kind: "form", form: "measure", offeringId: form.offeringId, offeringName: form.offeringName };
+}
+
+export function formFrom(raw: unknown): SiteChatForm | null {
+    if (!Array.isArray(raw)) return null;
+    for (const item of raw) {
+        const row = asRecord(item);
+        if (!row || row.kind !== "form") continue;
+        if (row.form === "contact") return { kind: "contact" };
+        if (
+            row.form === "measure"
+            && typeof row.offeringId === "string"
+            && /^[0-9a-f-]{36}$/iu.test(row.offeringId)
+            && typeof row.offeringName === "string"
+            && row.offeringName.trim().length > 0
+        ) {
+            return { kind: "measure", offeringId: row.offeringId, offeringName: row.offeringName.trim().slice(0, 80) };
+        }
+    }
+    return null;
+}
 
 function asRecord(raw: unknown): Record<string, unknown> | null {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
@@ -55,7 +80,7 @@ export function linksFrom(raw: unknown): SiteChatLink[] {
     const links: SiteChatLink[] = [];
     for (const item of raw) {
         const row = asRecord(item);
-        if (!row || row.kind === "plan") continue;
+        if (!row || row.kind === "plan" || row.kind === "form") continue;
         const rawUrl = typeof row.url === "string" ? row.url : null;
         if (row.label === STORE_LABEL && rawUrl) {
             const url = httpsStoreLink(rawUrl);
@@ -114,7 +139,7 @@ export function messagesFrom(raw: unknown): SiteChatMessage[] {
         if (!row) return [];
         const role = row.role === "assistant" || row.role === "user" ? row.role : null;
         if (!role || typeof row.body !== "string") return [];
-        return [{ role, body: row.body, links: linksFrom(row.links), cards: cardsFrom(row.links) }];
+        return [{ role, body: row.body, links: linksFrom(row.links), cards: cardsFrom(row.links), form: formFrom(row.links) }];
     });
 }
 
@@ -168,7 +193,8 @@ export async function finishSiteChat(
     sessionId: string,
     body: string,
     links: readonly SiteChatLink[],
-    cards: readonly SitePlanCard[] = []
+    cards: readonly SitePlanCard[] = [],
+    form: SiteChatForm | null = null
 ): Promise<void> {
     await callRpc(admin, "rpc_site_chat_finish", {
         p_company_id: companyId,
@@ -182,6 +208,7 @@ export async function finishSiteChat(
                 benefits: card.benefits,
                 options: card.options,
             })),
+            ...(form ? [formPayload(form)] : []),
         ],
     });
 }
@@ -203,15 +230,18 @@ export type SiteChatPublic = {
     companyId: string;
     companyName: string;
     publicKey: string | null;
+    whatsappPhone: string | null;
     replies: string[];
 };
 
 function publicFrom(row: Record<string, unknown> | null, key: string | null): SiteChatPublic | null {
     if (!row || row.ok !== true || typeof row.company_id !== "string") return null;
+    const phone = typeof row.whatsapp_phone === "string" ? row.whatsapp_phone.trim() : "";
     return {
         companyId: row.company_id,
         companyName: typeof row.company_name === "string" && row.company_name.trim().length > 0 ? row.company_name.trim() : "Office",
         publicKey: typeof row.site_chat_key === "string" ? row.site_chat_key : key,
+        whatsappPhone: phone.length > 0 ? phone : null,
         replies: siteChatReplies(row.replies),
     };
 }

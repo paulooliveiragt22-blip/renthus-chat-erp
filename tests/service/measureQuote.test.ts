@@ -6,6 +6,7 @@ import {
     parseMeasureText,
     speakMeasureQuote,
 } from "../../src/service/domain/measureQuote";
+import { speakOfferings } from "../../src/service/domain/offeringSpeech";
 import { toolsForTurn } from "../../src/service/domain/serviceTools";
 import { CASE_STAGE_LABELS, type ServiceProfileView } from "../../src/service/domain/types";
 
@@ -52,5 +53,36 @@ describe("orçamento por medida", () => {
         const quote = buildServicePrompt(profile(true), "site");
         assert.equal(quote.includes("Planos"), false);
         assert.match(quote, /price_quote/);
+        assert.match(quote, /offering_id/);
+    });
+
+    it("m² e sob consulta não viram preço fechado", () => {
+        const speech = speakOfferings([
+            {
+                id: "1",
+                name: "Fachada em ACM",
+                description: null,
+                durationMin: null,
+                priceCents: 75000,
+                linkUrl: null,
+                linkLabel: null,
+                kind: "produto",
+                quoteMode: "m2",
+            },
+            {
+                id: "2",
+                name: "Móveis planejados",
+                description: null,
+                durationMin: null,
+                priceCents: null,
+                linkUrl: null,
+                linkLabel: null,
+                kind: "produto",
+                quoteMode: "human",
+            },
+        ]);
+        assert.match(speech, /Fachada em ACM: orçamento por m², com largura e altura/u);
+        assert.match(speech, /Móveis planejados: sob consulta, com foto ou projeto/u);
+        assert.equal(speech.includes("750"), false);
     });
 });

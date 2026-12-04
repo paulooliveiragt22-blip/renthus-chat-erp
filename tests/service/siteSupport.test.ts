@@ -59,7 +59,6 @@ describe("suporte do chat do site", () => {
                     return { ok: true, code: "ok" };
                 },
                 saveTrialLead: async () => ({ ok: false, code: "flag_off" }),
-                listQuoteRates: async () => [],
                 priceQuote: async () => ({ ok: false, code: "flag_off" }),
             },
             wallet: { begin: async () => ({ allowed: true }), settle: async () => undefined, release: async () => undefined },

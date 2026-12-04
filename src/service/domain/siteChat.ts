@@ -29,6 +29,13 @@ export function siteChatPageUrl(key: string): string {
     return `${SITE_CHAT_PAGE_ORIGIN}/chat/${key}`;
 }
 
+/** WhatsApp do cadastro da empresa. Sem DDI 55 válido, o chat não inventa outro número. */
+export function companyWhatsappHref(raw: string | null | undefined): string | null {
+    const digits = (raw ?? "").replace(/\D/gu, "");
+    if (!/^55\d{10,11}$/u.test(digits)) return null;
+    return `https://wa.me/${digits}`;
+}
+
 export function siteChatReplies(raw: unknown): string[] {
     if (!Array.isArray(raw)) return [];
     const replies: string[] = [];
@@ -54,6 +61,10 @@ export type SiteChatLink = {
     label: string;
     url: string;
 };
+
+export type SiteChatForm =
+    | { kind: "measure"; offeringId: string; offeringName: string }
+    | { kind: "contact" };
 
 export type SiteChatPriorTurn = {
     role: SiteChatRole;

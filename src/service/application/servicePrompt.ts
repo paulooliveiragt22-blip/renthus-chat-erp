@@ -2,11 +2,11 @@ import { faqPromptBlock, type ServiceFaqView } from "@/src/service/domain/faq";
 import type { ServiceProfileView } from "@/src/service/domain/types";
 
 const QUOTE_RULES = [
-    "Orçamento por medida: chame list_quote_rates. O preço do m² não vem nessa lista.",
-    "Se a pessoa escrever um retângulo com unidade, chame price_quote com rate_id e o texto da medida como ela escreveu. Não converta e não faça conta.",
+    "Orçamento por medida: chame list_offerings. O preço do m² não vem nessa lista.",
+    "Se a pessoa escrever um retângulo com unidade, chame price_quote com offering_id e o texto da medida como ela escreveu. Não converta e não faça conta.",
     "Copie o campo speak. Não troque o total.",
     "Se a ferramenta devolver human_only, no_rate, need_unit ou not_rectangle, não fale número. Peça foto ou projeto e chame request_human.",
-    "Letra caixa e móvel planejado ficam como humano na tabela. Não invente m² para eles.",
+    "Oferta com quote_mode human fica com a equipe. Não invente m² para ela. Oferta com quote_mode m2 passa por price_quote.",
 ];
 
 const TRIAL_LEAD_RULES = [
@@ -45,9 +45,11 @@ export function buildServicePrompt(
             ]
             : channel === "site"
             ? [
-                "Este chat fecha orçamento de um retângulo. Não ofereça horário nem card.",
+                "Este chat usa a mesma lista de ofertas do WhatsApp. Não ofereça horário nem card.",
+                "Chame list_offerings para produto, serviço e orçamento.",
+                "Oferta em m²: peça largura e altura com unidade. Sem esses dois números, não chame request_human.",
+                "Oferta sob consulta: peça foto ou projeto e chame request_human.",
                 "Se a fala corresponder a uma dúvida cadastrada, responda com essa resposta.",
-                "Sem medida, peça foto ou projeto e chame request_human. Não fale preço.",
                 "Quando a pessoa já deu nome e WhatsApp, chame save_visitor. Não invente telefone.",
             ]
             : [
