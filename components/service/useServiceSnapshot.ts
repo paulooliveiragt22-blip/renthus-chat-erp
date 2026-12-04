@@ -15,7 +15,15 @@ export type ServiceSnapshot = {
     measureQuotesEnabled: boolean;
     siteChatKey: string | null;
     siteChatReplies: string[];
-    siteContacts: { name: string; phone: string; interest: string; at: string }[];
+    siteContacts: {
+        name: string;
+        phone: string;
+        interest: string;
+        widthMm: number | null;
+        heightMm: number | null;
+        amountCents: number | null;
+        at: string;
+    }[];
 };
 
 const EMPTY_DELIVERY: ServiceSnapshot = {
@@ -99,6 +107,9 @@ function mapContacts(raw: unknown): ServiceSnapshot["siteContacts"] {
             name: row.name,
             phone: row.phone,
             interest: typeof row.interest === "string" ? row.interest : "",
+            widthMm: typeof row.width_mm === "number" && Number.isFinite(row.width_mm) ? row.width_mm : null,
+            heightMm: typeof row.height_mm === "number" && Number.isFinite(row.height_mm) ? row.height_mm : null,
+            amountCents: typeof row.amount_cents === "number" && Number.isFinite(row.amount_cents) ? row.amount_cents : null,
             at: typeof row.at === "string" ? row.at : "",
         });
     }

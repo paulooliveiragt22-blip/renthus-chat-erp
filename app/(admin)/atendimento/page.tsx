@@ -158,12 +158,22 @@ export default function AtendimentoPage() {
             {snapshot.siteContacts.length > 0 ? (
                 <div className="flex flex-col gap-2 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
                     <p className="text-sm font-medium text-zinc-900 dark:text-zinc-50">Contatos do chat</p>
-                    <ul className="flex flex-col gap-2">
+                    <ul className="flex flex-col gap-3">
                         {snapshot.siteContacts.map((contact) => (
                             <li key={`${contact.phone}-${contact.at}`} className="min-w-0 text-sm text-zinc-700 dark:text-zinc-200">
                                 <span className="block truncate font-medium">{contact.name}</span>
                                 <span className="block truncate">{contact.phone}</span>
-                                <span className="block truncate text-zinc-500 dark:text-zinc-400">{contact.interest}</span>
+                                {contact.interest ? (
+                                    <span className="block truncate text-zinc-500 dark:text-zinc-400">
+                                        Interesse: {contact.interest}
+                                    </span>
+                                ) : null}
+                                {contact.widthMm != null && contact.heightMm != null ? (
+                                    <span className="block truncate text-zinc-500 dark:text-zinc-400">
+                                        Medidas: {formatContactMeasure(contact.widthMm, contact.heightMm)}
+                                        {contact.amountCents != null ? ` · ${formatContactMoney(contact.amountCents)}` : ""}
+                                    </span>
+                                ) : null}
                             </li>
                         ))}
                     </ul>
@@ -213,4 +223,18 @@ function FlagRow({
             <Switch checked={checked} disabled={disabled} onCheckedChange={onCheckedChange} aria-label={label} />
         </div>
     );
+}
+
+function formatContactMeasure(widthMm: number, heightMm: number): string {
+    return `${formatContactLength(widthMm)} × ${formatContactLength(heightMm)}`;
+}
+
+function formatContactLength(mm: number): string {
+    if (mm % 1000 === 0) return `${mm / 1000} m`;
+    if (mm % 10 === 0) return `${(mm / 10).toLocaleString("pt-BR")} cm`;
+    return `${mm.toLocaleString("pt-BR")} mm`;
+}
+
+function formatContactMoney(cents: number): string {
+    return (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
